@@ -1,0 +1,42 @@
+/* LGP7 design tokens — the one and only design. Dark (black) by default; <html data-mode="light"> goes
+   white. Rules read tokens, never literal colours. The page sets data-mode from the setting or the OS;
+   the CSS never asks the OS itself. */
+/* Accent: Metro blue #1ba1e2 (the WP7 default theme accent), danger: Metro red #e51400. The guide's
+   full 10-accent Metro palette (p.63): magenta #ff0097, purple #a200ff, teal #00aba9, lime #8cbf26,
+   brown #996600, pink #e671b8, orange #f09609, blue #1ba1e2, red #e51400, green #339933 — available
+   if a context ever needs one; one accent is the rule. */
+:root {
+  /* the LGP7 palette */
+  --lgp-bg: #000; --lgp-fg: #fff; --lgp-dim: #555; --lgp-surface: #1f1f1f; --lgp-field: #fff; --lgp-field-fg: #000;
+  --bg: var(--lgp-bg); --panel: var(--lgp-bg); --fg: var(--lgp-fg); --muted: #a0a0a0; --muted-2: #c8c8c8;
+  --line: #333; --accent: #1ba1e2; --danger: #e51400; --radius: 0;
+  --added: #12361f; --removed: #4a1414; --changed: #3a3210;
+  --problem-error: #e51400; --problem-warning: #bf8700;
+  --problem-line-error: #4a1414; --problem-line-warning: #3a3210;
+  /* tab/view state frames */
+  --tab-dirty: #1ba1e2; --tab-idle: #555; --tab-error: #b23c34;
+  /* type */
+  --sans: "Selawik", "Segoe UI", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text: 14px;
+  --text-lg: 15px;
+  /* space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  /* shape */
+  --focus: 2px solid var(--accent);
+  color-scheme: dark;
+}
+:root[data-mode="light"] {
+  --lgp-bg: #fff; --lgp-fg: #000; --lgp-dim: #aaa; --lgp-surface: #f2f2f2; --lgp-field: #e8e8e8; --lgp-field-fg: #000;
+  --muted: #6b6b6b; --muted-2: #949494; --line: #ddd;
+  --added: #d9f2de; --removed: #f9dcdc; --changed: #f7efcd;
+  --problem-line-error: #f9dcdc; --problem-line-warning: #f7efcd;
+  --tab-idle: #bbb;
+  color-scheme: light;
+}

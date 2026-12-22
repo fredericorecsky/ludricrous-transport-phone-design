@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — menu</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, openMenuAt, openAppPage, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, esc } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'A menu is a section title that opens as a page over the content column: huge thin name, items in large type, and the item under the pointer described beside the list.' }),
+      el('p', { class: 'muted', text: 'Rules: the back button (←) or Escape closes it — a click outside leaves it open. An app page stacks on top and closes on back, outside click or Escape. A right-click opens a small menu at the pointer, which closes on outside click.' }));
+
+    const albums = el('ul', { class: 'list' }, el('li', { text: 'lisbon 2024' }), el('li', { text: 'trains' }), el('li', { text: 'studio' }));
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'photos', content: albums, grow: true },
+    ] });
+
+    let sort = 'date';
+    let hidden = false;
+    attachMenu(shell.sideSections[1].title, () => [
+      { label: 'by date', checked: sort === 'date', description: 'Newest first. The check mark reads the current choice each time the menu opens.', run: () => { sort = 'date'; } },
+      { label: 'by name', checked: sort === 'name', description: 'A → Z.', run: () => { sort = 'name'; } },
+      '-',
+      { label: 'show hidden', toggle: hidden, description: 'A toggle flips in place and keeps the page open; its state is said in words.', run: (on) => { hidden = on; } },
+      { label: 'about this app', description: 'Opens an app page on top of this menu.', page: () => el('div', { class: 'page' },
+        el('h2', { class: 'label', text: 'about' }),
+        el('p', { class: 'muted', text: 'A page over the menu. Back, outside click or Escape returns here.' })) },
+    ], () => 'escape or ← closes');
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'about this example', description: 'Any title can carry a menu — this opens a page.', page: () => el('div', { class: 'page' },
+        el('h2', { class: 'label', text: 'about' }),
+        el('p', { class: 'muted', text: 'Every section title can open a menu page over the content column. The "photos" title shows the full behaviour; this one proves any title can carry one.' })) },
+      { label: 'reset sort', description: 'Back to by date.', run: () => { sort = 'date'; } },
+    ]);
+
+    shell.main.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openMenuAt(e.clientX, e.clientY, [
+        { label: 'open', run: () => toast('photo', 'opened (mock)') },
+        { label: 'share', description: 'a link, copied', run: () => toast('share', 'link copied (mock)') },
+        '-',
+        { label: 'delete', run: () => toast('delete', 'asked first (mock)') },
+      ]);
+    });
+    shell.main.append(el('p', { class: 'muted', style: 'margin:auto', text: 'right-click anywhere here — albums on the left, the menu on the "photos" title.' }));
+
+    await runTests([
+      ['every section title opens a menu', () => {
+        for (const s of shell.sideSections) {
+          click(s.title);
+          assert(document.querySelector('.menu-page'), 'no menu on "' + s.title.textContent.trim() + '"');
+          esc();
+          assert(!document.querySelector('.menu-page'), 'escape did not close "' + s.title.textContent.trim() + '"');
+        }
+      }],
+      ['title click opens the menu page with items and the huge title', () => {
+        click(shell.sideSections[1].title);
+        const page = document.querySelector('.menu-page');
+        assert(page, 'no menu page');
+        assert(page.querySelector('.menu-page-title').textContent === 'photos', 'title');
+        assert(page.querySelectorAll('.menu-item').length === 4, 'items');
+      }],
+      ['outside click keeps the menu page open; Escape closes it', () => {
+        click(document.body);
+        assert(document.querySelector('.menu-page'), 'outside click closed it');
+        esc();
+        assert(!document.querySelector('.menu-page'), 'escape did not close');
+      }],
+      ['hover describes the item beside the list', () => {
+        click(shell.sideSections[1].title);
+        const items = document.querySelectorAll('.menu-page .menu-item');
+        items[1].dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+        assert(document.querySelector('.menu-page-about').textContent.includes('A → Z'), 'description');
+        // choosing "by name" closes the page and re-checks next open
+        click(items[1]);
+        assert(!document.querySelector('.menu-page'), 'choice did not close the page');
+        assert(sort === 'name', 'run not called');
+      }],
+      ['toggle flips in place and keeps the page open', async () => {
+        click(shell.sideSections[1].title);
+        const toggle = document.querySelector('.menu-page .menu-toggle');
+        click(toggle);
+        await new Promise((r) => setTimeout(r, 0));
+        assert(hidden === true && toggle.getAttribute('aria-checked') === 'true', 'toggle did not flip');
+        assert(document.querySelector('.menu-page'), 'toggle closed the page');
+        esc();
+      }],
+      ['an item with a page opens an app page on top; outside click pops it back to the menu', () => {
+        click(shell.sideSections[1].title);
+        const items = document.querySelectorAll('.menu-page .menu-item');
+        click(items[items.length - 1]);
+        assert(document.querySelector('.app-page'), 'app page did not open');
+        assert(document.querySelector('.menu-page'), 'menu should stay underneath');
+        click(document.body);
+        assert(!document.querySelector('.app-page') && document.querySelector('.menu-page'), 'outside click should pop only the app page');
+        esc();
+      }],
+      ['right-click opens the small selection menu; Escape closes it', () => {
+        shell.main.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 300 }));
+        const menu = document.querySelector('.menu');
+        assert(menu && menu.querySelectorAll('.menu-item').length === 3, 'selection menu');
+        esc();
+        assert(!document.querySelector('.menu'), 'escape did not close the selection menu');
+      }],
+    ]);
+  </script>
+</body>
+</html>

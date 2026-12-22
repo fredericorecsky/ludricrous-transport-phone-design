@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mock — chat</title>
+  <link rel="stylesheet" href="../../src/fonts.css">
+  <link rel="stylesheet" href="../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../src/css/base.css">
+  <link rel="stylesheet" href="../../src/css/layout.css">
+  <link rel="stylesheet" href="../../src/css/components.css">
+  <link rel="stylesheet" href="../../src/css/lgp7.css">
+  <style>
+    .ch-title { font-size: 56px; font-weight: 200; letter-spacing: -1.5px; text-transform: lowercase; margin: 0; padding: var(--space-4) var(--space-4) 0; }
+    .ch-topic { color: var(--muted); font-size: 13px; padding: 0 var(--space-4); margin: 4px 0 12px; }
+    #messages { flex: 1; overflow: auto; padding: 0 var(--space-4); display: flex; flex-direction: column; gap: 14px; }
+    .msg .who { color: var(--accent); font-size: 13px; font-weight: 600; }
+    .msg .when { color: var(--muted); font-size: 11px; margin-left: 8px; font-family: var(--mono); }
+    .msg .text { font-size: 15px; margin-top: 2px; }
+    #composer { display: flex; gap: 8px; padding: var(--space-2) var(--space-4) var(--space-4); }
+    #composer input { flex: 1; }
+    li .badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 11px; padding: 0 6px; border-radius: 8px; }
+    li .badge:empty { display: none; }
+  </style>
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, toast, element as el } from '../../src/js/index.js';
+    import { runTests, assert, click } from '../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const CHANNELS = {
+      general: { topic: 'the editor, mostly', unread: 2, messages: [
+        ['frederico', 'pushed 0.8 — the worktree menu finally behaves'],
+        ['ada', 'nice. does the terminal survive a reload now?'],
+        ['frederico', 'yes, one per worktree, tmux does the rest']] },
+      random: { topic: 'off-topic', unread: 0, messages: [
+        ['ada', 'cat walked on my keyboard today'],
+        ['bob', 'classic']] },
+      design: { topic: 'lgp7 design language', unread: 5, messages: [
+        ['bob', 'the menu page should not close on outside click'],
+        ['ada', 'agreed — back button or Escape only']] },
+    };
+
+    // --- side: channel list with unread badges
+    const chanList = el('ul', { class: 'list' });
+    for (const [name, c] of Object.entries(CHANNELS)) {
+      chanList.append(el('li', { 'data-ch': name },
+        el('span', { text: '# ' + name }),
+        el('span', { class: 'badge', text: c.unread ? String(c.unread) : '' })));
+    }
+    const shell = buildShell(document.body, { sideSections: [{ title: 'lgp7 chat', content: chanList, grow: true }] });
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'mark all read', description: 'Clear every badge.', run: () => { for (const c of Object.values(CHANNELS)) c.unread = 0; renderChans(); } },
+      { label: 'settings', description: 'Notifications, theme (mock).', run: () => toast('chat', 'settings') },
+    ]);
+
+    // --- main: channel header, messages, composer
+    const chTitle = el('h2', { class: 'ch-title', text: '' });
+    const chTopic = el('p', { class: 'ch-topic', text: '' });
+    const messages = el('div', { id: 'messages' });
+    const input = el('input', { class: 'field', type: 'text', placeholder: 'message #general', 'aria-label': 'Message' });
+    const sendBtn = el('button', { type: 'button', class: 'primary', text: 'send' });
+    shell.main.replaceChildren(chTitle, chTopic, messages, el('div', { id: 'composer' }, input, sendBtn));
+
+    let current = 'general';
+    function renderChans() {
+      chanList.replaceChildren(...Object.entries(CHANNELS).map(([name, c]) =>
+        el('li', { 'data-ch': name, style: name === current ? 'color:var(--accent)' : '' },
+          el('span', { text: '# ' + name }),
+          el('span', { class: 'badge', text: c.unread ? String(c.unread) : '' }))));
+    }
+    function renderMessages() {
+      const c = CHANNELS[current];
+      chTitle.textContent = '# ' + current;
+      chTopic.textContent = c.topic;
+      input.placeholder = `message #${current}`;
+      messages.replaceChildren(...c.messages.map(([who, text]) =>
+        el('div', { class: 'msg' },
+          el('div', {}, el('span', { class: 'who', text: who }), el('span', { class: 'when', text: 'today (mock)' })),
+          el('div', { class: 'text', text }))));
+      messages.scrollTop = messages.scrollHeight;
+    }
+    function selectChannel(name) {
+      current = name;
+      CHANNELS[name].unread = 0;
+      renderChans(); renderMessages();
+    }
+    function send() {
+      const text = input.value.trim();
+      if (!text) return;
+      CHANNELS[current].messages.push(['you', text]);
+      input.value = '';
+      renderMessages();
+      toast('sent', `#${current}`);
+    }
+    chanList.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-ch]');
+      if (li) selectChannel(li.dataset.ch);
+    });
+    sendBtn.addEventListener('click', send);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+
+    selectChannel('general');
+
+    await runTests([
+      ['channels render with unread badges (general cleared by the initial select)', () => {
+        assert(chanList.querySelectorAll('li').length === 3, 'channel count');
+        assert(chanList.querySelector('li[data-ch="design"] .badge').textContent === '5', 'design badge');
+        assert(chanList.querySelector('li[data-ch="general"] .badge').textContent === '', 'general badge should be cleared');
+      }],
+      ['switching channel updates header, messages and clears the badge', () => {
+        click(chanList.querySelector('li[data-ch="design"]'));
+        assert(chTitle.textContent === '# design', 'header: ' + chTitle.textContent);
+        assert(messages.textContent.includes('lgp7 design language') || chTopic.textContent === 'lgp7 design language', 'topic');
+        assert(messages.querySelectorAll('.msg').length === 2, 'messages');
+        assert(chanList.querySelector('li[data-ch="design"] .badge').textContent === '', 'badge not cleared');
+      }],
+      ['sending appends your message and clears the input', () => {
+        input.value = 'hello from the mock';
+        click(sendBtn);
+        const last = messages.querySelector('.msg:last-child');
+        assert(last.querySelector('.who').textContent === 'you' && last.querySelector('.text').textContent === 'hello from the mock', 'message not appended');
+        assert(input.value === '', 'input not cleared');
+      }],
+      ['Enter in the composer sends too', () => {
+        input.value = 'via enter';
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        assert(messages.querySelector('.msg:last-child .text').textContent === 'via enter', 'enter did not send');
+      }],
+      ['back to general shows its messages', () => {
+        click(chanList.querySelector('li[data-ch="general"]'));
+        assert(chTitle.textContent === '# general' && messages.textContent.includes('pushed 0.8'), 'general not restored');
+      }],
+    ]);
+  </script>
+</body>
+</html>

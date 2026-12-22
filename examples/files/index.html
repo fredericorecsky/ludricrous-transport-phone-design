@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mock — files</title>
+  <link rel="stylesheet" href="../../src/fonts.css">
+  <link rel="stylesheet" href="../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../src/css/base.css">
+  <link rel="stylesheet" href="../../src/css/layout.css">
+  <link rel="stylesheet" href="../../src/css/components.css">
+  <link rel="stylesheet" href="../../src/css/lgp7.css">
+  <style>
+    .crumbs { display: flex; flex-wrap: wrap; gap: 2px; padding: var(--space-3) var(--space-4) 0; font-size: 15px; }
+    .crumbs button { font-size: 15px; padding: 0 4px; }
+    .crumbs .here { color: var(--accent); }
+    #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 8px; padding: var(--space-3) var(--space-4); overflow: auto; flex: 1; align-content: start; }
+    .item { border: 2px solid transparent; padding: 10px; cursor: pointer; }
+    .item:hover { border-color: var(--accent); }
+    .item.sel { border-color: var(--accent); background: var(--lgp-surface); }
+    .item .nm { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item .kind { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    #preview { width: 16rem; flex: none; border-left: 1px solid var(--line); padding: var(--space-3) var(--space-4); font-size: 13px; overflow: auto; }
+    #preview h3 { font-size: 18px; font-weight: 200; text-transform: lowercase; color: var(--accent); margin: 0 0 8px; }
+    #preview pre { font: 12px/1.5 var(--mono); background: var(--lgp-surface); padding: 8px; overflow: auto; }
+  </style>
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, openModal, ask, toast, element as el } from '../../src/js/index.js';
+    import { runTests, assert, click } from '../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    // folders keyed by path; a folder item points at its child path
+    const FS = {
+      'home': { items: [
+        { name: 'Documents', folder: 'home/Documents' },
+        { name: 'Music', folder: 'home/Music' },
+        { name: 'notes.txt', kind: 'text · 1 KB' },
+        { name: 'todo.md', kind: 'markdown · 2 KB' }] },
+      'home/Documents': { items: [
+        { name: 'reports', folder: 'home/Documents/reports' },
+        { name: 'pics', folder: 'home/Documents/pics' }] },
+      'home/Documents/reports': { items: [
+        { name: 'q3.md', kind: 'markdown · 4 KB' },
+        { name: 'chart.svg', kind: 'svg · 12 KB' }] },
+      'home/Documents/pics': { items: [{ name: 'cat.jpg', kind: 'jpeg · 2 MB' }] },
+      'home/Music': { items: [{ name: 'mix.mp3', kind: 'audio · 8 MB' }] },
+    };
+
+    // --- side: folder tree (flat, indented by depth)
+    const tree = el('ul', { class: 'list' });
+    const shell = buildShell(document.body, { sideSections: [{ title: 'explorer', content: tree, grow: true }] });
+
+    // --- main: crumbs, grid + preview, action bar
+    const crumbs = el('div', { class: 'crumbs' });
+    const grid = el('div', { id: 'grid' });
+    const preview = el('aside', { id: 'preview', hidden: '' });
+    const upBtn = el('button', { type: 'button', text: 'up' });
+    const newFolderBtn = el('button', { type: 'button', text: 'new folder' });
+    const delBtn = el('button', { type: 'button', text: 'delete' });
+    const bar = el('div', { class: 'actions', style: 'flex-direction:row;padding:var(--space-2) var(--space-4)' }, upBtn, newFolderBtn, delBtn);
+    shell.main.replaceChildren(crumbs, el('div', { style: 'flex:1;display:flex;min-height:0' }, grid, preview), bar);
+
+    let path = ['home'];
+    let selected = null;
+    const node = () => FS[path.join('/')];
+
+    function renderTree() {
+      const folders = [];
+      for (const [p, n] of Object.entries(FS)) {
+        const depth = p.split('/').length - 1;
+        for (const it of n.items) if (it.folder) folders.push({ path: p, depth, name: it.name, target: it.folder });
+      }
+      tree.replaceChildren(...folders.map((f) =>
+        el('li', { 'data-path': f.target, style: 'padding-left:' + (4 + f.depth * 14) + 'px', text: f.name + '/' })));
+    }
+    function render() {
+      crumbs.replaceChildren(...path.map((p, i) => {
+        const b = el('button', { type: 'button', text: p, class: i === path.length - 1 ? 'here' : '' });
+        b.addEventListener('click', () => { path = path.slice(0, i + 1); selected = null; render(); });
+        return b;
+      }));
+      grid.replaceChildren(...node().items.map((it) =>
+        el('div', { class: 'item' + (it === selected ? ' sel' : ''), 'data-name': it.name, tabindex: '0' },
+          el('div', { class: 'nm', text: (it.folder ? '▸ ' : '') + it.name }),
+          el('div', { class: 'kind', text: it.folder ? 'folder' : it.kind }))));
+      if (selected) showPreview(selected); else preview.hidden = true;
+    }
+    function showPreview(it) {
+      preview.hidden = false;
+      preview.replaceChildren(
+        el('h3', { text: it.name }),
+        el('p', { class: 'muted', text: it.folder ? 'folder' : it.kind }),
+        it.folder ? '' : el('pre', { text: `// ${it.name} — mock content\n(lorem ipsum, static)` }));
+    }
+
+    grid.addEventListener('click', (e) => {
+      const d = e.target.closest('.item');
+      if (!d) return;
+      const it = node().items.find((x) => x.name === d.dataset.name);
+      if (it.folder) { path = it.folder.split('/'); selected = null; render(); toast('folder', it.name); }
+      else { selected = it; render(); }
+    });
+    tree.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-path]');
+      if (li) { path = li.dataset.path.split('/'); selected = null; render(); }
+    });
+    upBtn.addEventListener('click', () => { if (path.length > 1) { path.pop(); selected = null; render(); } });
+
+    newFolderBtn.addEventListener('click', async () => {
+      let nameInput;
+      const answer = await openModal({
+        title: 'new folder',
+        content: [nameInput = el('input', { class: 'field', type: 'text', placeholder: 'name' })],
+        buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Create', value: 'create', primary: true }],
+        onOpen: (m) => m.dialog.querySelector('input').focus(),
+      });
+      const name = nameInput.value.trim();
+      if (answer !== 'create' || !name) return;
+      const p = path.join('/');
+      FS[p].items.push({ name, folder: p + '/' + name });
+      FS[p + '/' + name] = { items: [] };
+      renderTree(); render();
+      toast('new folder', name);
+    });
+    delBtn.addEventListener('click', async () => {
+      if (!selected) { toast('delete', 'select an item first'); return; }
+      const answer = await ask(`Delete ${selected.name}?`, [
+        { label: 'Keep', value: 'cancel' }, { label: 'Delete', value: 'delete', danger: true, primary: true }]);
+      if (answer === 'delete') {
+        FS[path.join('/')].items = FS[path.join('/')].items.filter((x) => x !== selected);
+        selected = null; render();
+        toast('delete', 'gone (mock)');
+      }
+    });
+
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'new folder', description: 'In the current folder.', run: () => newFolderBtn.click() },
+      { label: 'refresh', description: 'Re-scan (mock).', run: () => { render(); toast('explorer', 'refreshed'); } },
+    ]);
+
+    renderTree();
+    render();
+
+    await runTests([
+      ['home lists folders and files with crumbs', () => {
+        assert(grid.querySelectorAll('.item').length === 4, 'item count: ' + grid.querySelectorAll('.item').length);
+        assert(crumbs.textContent.trim() === 'home', 'crumbs');
+        assert(tree.querySelectorAll('li').length === 4, 'tree folders');
+      }],
+      ['clicking a folder navigates in; crumbs and grid update', () => {
+        click(grid.querySelector('.item[data-name="Documents"]'));
+        assert(path.join('/') === 'home/Documents', 'path: ' + path.join('/'));
+        assert(crumbs.textContent.includes('Documents'), 'crumbs updated');
+        click(grid.querySelector('.item[data-name="reports"]'));
+        assert(path.join('/') === 'home/Documents/reports' && grid.querySelectorAll('.item').length === 2, 'nested');
+      }],
+      ['breadcrumb navigates back up', () => {
+        click(crumbs.querySelectorAll('button')[0]);
+        assert(path.join('/') === 'home', 'not home');
+      }],
+      ['selecting a file shows the preview pane', () => {
+        click(grid.querySelector('.item[data-name="notes.txt"]'));
+        assert(!preview.hidden && preview.textContent.includes('notes.txt'), 'preview');
+      }],
+      ['up button goes one level up', () => {
+        click(grid.querySelector('.item[data-name="Documents"]'));
+        click(upBtn);
+        assert(path.join('/') === 'home', 'up failed');
+      }],
+      ['delete on a selected file asks first and keeps it on "Keep"', () => {
+        click(grid.querySelector('.item[data-name="todo.md"]'));
+        click(delBtn);
+        const d = document.querySelector('dialog.modal');
+        assert(d && d.open, 'no dialog');
+        assert(d.textContent.includes('Delete todo.md?'), 'dialog text');
+        d.querySelector('button[value="cancel"]').click();
+        assert(FS['home'].items.some((x) => x.name === 'todo.md'), 'item removed without confirm');
+        d.remove();
+      }],
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+/* Components — structural rules reading only the tokens; lgp7.css gives them the look.
+   Vocabulary: button, switch, drop-down, field, list, pivot, tab bar, view, action screen,
+   menu page, app page, dialog, selection menu, toast. See DESIGN.md. */
+
+/* Controls */
+button, select { font: inherit; color: inherit; }
+button {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 3px 10px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.small { padding: 1px 8px; font-size: var(--text-xs); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 6px 16px; }
+button.primary:hover { filter: brightness(1.08); }
+button.danger { color: #fff; background: var(--danger); border-color: var(--danger); }
+button:disabled { opacity: 0.6; cursor: progress; }
+select {
+  width: 100%; padding: 4px 6px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius);
+}
+.field, textarea {
+  width: 100%; padding: 8px 10px; font: var(--text-sm)/1.5 var(--mono); color: var(--fg);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); resize: vertical;
+}
+.field:focus, textarea:focus { outline: var(--focus); outline-offset: 0; }
+
+/* Section titles open a menu to their right */
+.label {
+  margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted);
+}
+.title {
+  border: 0; background: none; padding: 0; font: inherit; color: inherit; letter-spacing: inherit;
+  text-transform: inherit; cursor: pointer;
+}
+.title[aria-haspopup="menu"]::after { content: " ▸"; }
+.title[aria-haspopup="menu"][aria-expanded="true"]::after { content: " ◂"; }
+.title:hover { color: var(--fg); }
+.title .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* A list of items (a side panel's list) */
+.list { list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
+.list li { padding: 2px 4px; border-radius: var(--radius); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list li:hover { background: var(--bg); }
+
+/* Selection menu: small, beside the pointer */
+.menu {
+  position: fixed; z-index: 10; min-width: 12em; padding: 4px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+}
+.menu-item {
+  display: flex; gap: 6px; width: 100%; border: 0; border-radius: var(--radius); padding: 4px 8px;
+  background: none; text-align: left; font-size: var(--text-sm);
+}
+.menu-item:hover, .menu-item:focus-visible { background: var(--bg); outline: none; }
+.menu-item .check { width: 1em; color: var(--accent); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+
+/* Menu page: a section title's menu, as a page over the content column */
+.menu-page { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; padding: 32px 40px; background: var(--bg); overflow: auto; }
+.menu-page-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.menu-page-title { margin: 0; font-size: 20px; font-weight: 600; }
+.menu-page-subtitle { margin: -8px 0 18px; font-size: var(--text-sm); color: var(--muted); }
+.menu-page-body { display: grid; grid-template-columns: minmax(14rem, 28rem) minmax(12rem, 26rem); gap: 40px; align-items: start; }
+.menu-page-items { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.menu-page-items .menu-item { font-size: var(--text-lg); width: auto; }
+.menu-page-items hr { align-self: stretch; border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.menu-page-about { margin: 0; color: var(--muted); font-size: var(--text); line-height: 1.5; }
+.menu-toggle { gap: 8px; }
+.menu-toggle .switch-text { order: 1; }
+.menu-toggle .menu-toggle-label { order: 2; }
+.menu-toggle .switch-track { order: 0; }
+
+/* App page: over the content column, above the menu that opened it */
+.app-page { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 11; display: flex; flex-direction: column; background: var(--bg); }
+.app-page-header { display: flex; align-items: center; gap: 14px; padding: 24px 32px 0; }
+.app-page-content { position: relative; flex: 1; min-height: 0; }
+/* A page of controls */
+.page { flex-direction: column; padding: 24px 32px; overflow: auto; max-width: 48rem; display: flex; }
+
+/* Tab bar and views */
+.tabbar { display: flex; align-items: center; gap: 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; }
+.tab {
+  display: flex; align-items: center; gap: 7px; padding: 7px 12px 7px 8px; border-right: 1px solid var(--line);
+  white-space: nowrap; cursor: pointer; font-size: var(--text-lg); color: var(--muted);
+}
+.tab.active { color: var(--fg); background: var(--bg); }
+.tab .kind { font-size: var(--text-sm); color: var(--muted); }
+.tab .close { border: 0; background: none; padding: 0 3px; font-size: 16px; line-height: 1; color: var(--muted); }
+/* The frame of a tab and its view: while editing unsaved changes, after a pause, or with errors. */
+.tab.dirty, .view.dirty { --frame: var(--tab-dirty); }
+.tab.idle, .view.idle { --frame: var(--tab-idle); }
+.tab.has-errors, .view.has-errors { --frame: var(--tab-error); }
+.tab.dirty, .tab.has-errors { box-shadow: inset 0 0 0 2px var(--frame); color: var(--fg); }
+.view.dirty::after, .view.has-errors::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border: 2px solid var(--frame); pointer-events: none; z-index: 5;
+}
+.views { position: relative; flex: 1; min-height: 0; }
+.view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; min-width: 0; overflow: auto; }
+
+/* Action screen: the content column with no tab open */
+.empty {
+  height: 100%; display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: center;
+  gap: 32px; padding: 24px; overflow: auto;
+}
+.empty-main { flex: 4 1 18rem; max-width: 36rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.empty-main > p { margin: 0; font-size: var(--text-xs); }
+.mode-pivot { display: flex; gap: 14px; font-size: var(--text-xs); color: var(--muted); margin: 0; }
+.mode-pivot [data-view] { cursor: pointer; }
+.mode-pivot [data-view]:hover { text-decoration: underline; }
+.mode-pivot .current { color: var(--fg); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.info-panel {
+  flex: 3 1 13.5rem; max-width: 27.5rem; min-width: 0; padding-left: 24px;
+  border-left: 1px solid var(--line); font-size: var(--text-sm);
+}
+.info-panel h3 {
+  margin: 14px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted);
+}
+.info-panel h3:first-child { margin-top: 0; }
+.info-panel p, .info-panel ul { margin: 0; }
+.info-panel ul { padding: 0; list-style: none; }
+.info-panel li { display: flex; gap: 8px; padding: 2px 0; }
+.info-panel code { font-family: var(--mono); color: var(--muted); }
+
+/* Toast: the notification bar across the top, page colours inverted */
+.toast {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; gap: 10px; align-items: baseline;
+  padding: 6px 16px; background: var(--fg); color: var(--bg); font-size: var(--text-sm);
+  transform: translateY(-100%); transition: transform 0.2s ease-out; pointer-events: none;
+}
+.toast.shown { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* Dialog */
+.modal { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--fg); padding: 18px 20px; }
+.modal::backdrop { background: rgb(0 0 0 / 35%); }
+.modal-small { width: min(30rem, 92vw); }
+.modal-medium { width: min(44rem, 92vw); }
+.modal-large { width: min(60rem, 92vw); }
+.modal-title { margin: 0 0 8px; }
+.modal-message { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.modal-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0; margin: 16px 0 0; }
+
+/* Pivot: a row of text buttons; the current one stands out */
+.pivot { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 16px; }
+.pivot button, .pivot [role="button"] { border: 0; background: none; padding: 0; font-size: var(--text-sm); color: var(--muted); cursor: pointer; }
+.pivot .current { color: var(--fg); font-weight: 600; }
+
+/* Ludicrama: a long horizontal canvas of sections that pans; a huge title stays over the strip. */
+.ludicrama { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+.ludicrama-head { position: absolute; z-index: 5; top: var(--space-4); left: var(--space-5); right: var(--space-5); pointer-events: none; }
+.ludicrama-title { margin: 0; }
+.ludicrama-track {
+  display: flex; flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none; cursor: grab;
+}
+.ludicrama-track::-webkit-scrollbar { display: none; }
+.ludicrama-track.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.ludicrama-section {
+  flex: 0 0 82%; min-width: 0; scroll-snap-align: center; overflow: auto;
+  padding: var(--space-5); padding-top: 10rem; display: flex; flex-direction: column;
+}
+.ludicrama-section + .ludicrama-section { border-left: 1px solid var(--line); }
+.ludicrama-section-title { margin: 0 0 var(--space-3); }
+
+/* A document rendered in the page's own type (help pages) */
+.doc { max-width: 52rem; font-size: var(--text); line-height: 1.55; }
+.doc h1 { font-size: 26px; margin: 0 0 12px; }
+.doc h2 { font-size: 18px; margin: 28px 0 8px; }
+.doc h3 { font-size: 15px; margin: 20px 0 6px; }
+.doc p, .doc ul, .doc ol { margin: 0 0 10px; }
+.doc code { font-family: var(--mono); font-size: 0.92em; }
+.doc pre { padding: 8px 10px; overflow: auto; border: 1px solid var(--line); }
+.doc table { border-collapse: collapse; margin: 0 0 12px; font-size: var(--text-sm); }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); }
+
+/* Touch: on coarse pointers (phones/tablets) every control gets a 44px minimum target — the WP7
+   guide's minimum millimeter touch targets — regardless of screen size. */
+@media (pointer: coarse) {
+  button, .list li, .menu-item, .tab, .pivot [role="button"] { min-height: 44px; display: flex; align-items: center; }
+  .mode-pivot [data-view] { display: inline-block; padding: 12px 0; }
+}
+
+/* Switch: the state in words beside a track; the words carry it, the shape repeats it */
+.switch { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; }
+.switch-track { position: relative; width: 30px; height: 16px; border-radius: 8px; background: var(--line); transition: background 0.15s; }
+.switch-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); transition: left 0.15s; }
+.switch[aria-checked="true"] .switch-track { background: var(--accent); }
+.switch[aria-checked="true"] .switch-thumb { left: 16px; }
+.switch-text { width: 2em; font-size: var(--text-xs); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .switch-track, .switch-thumb { transition: none; } }

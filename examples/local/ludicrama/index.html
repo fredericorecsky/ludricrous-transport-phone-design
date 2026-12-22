@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — ludicrama</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+  <style>
+    .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 8px; }
+    .tile { aspect-ratio: 1; border: 2px solid var(--line); display: flex; align-items: flex-end; padding: 8px; font-size: 13px; cursor: pointer; }
+    .tile:hover { border-color: var(--accent); color: var(--accent); }
+    .big { font-size: 40px; font-weight: 200; text-transform: lowercase; margin: 0; }
+  </style>
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, createLudicrama, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, sleep } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'The ludicrama is a long horizontal canvas of sections that pans under a huge fixed title — a parody of the phone panorama. Pan by dragging, flicking, the arrow keys, or clicking a section peeking in from the side; sections snap to center.' }),
+      el('p', { class: 'muted', text: 'The title is plain text, not actionable, and drifts slower than the strip (parallax). Sections hold same-type content; never nest a ludicrama in one.' }));
+
+    const nav = el('ul', { class: 'list' },
+      el('li', { 'data-go': '0', text: 'today' }), el('li', { 'data-go': '1', text: 'people' }), el('li', { 'data-go': '2', text: 'photos' }));
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'sections', content: nav, grow: true },
+    ] });
+
+    const seen = [];
+    const ludicrama = createLudicrama(shell.main, {
+      title: 'life, maximized',
+      onChange: (i) => { seen.push(i); toast('ludicrama', 'section ' + i); },
+      sections: [
+        { title: 'today', content: el('div', {},
+          el('p', { class: 'big', text: 'tuesday' }),
+          el('p', { class: 'muted', text: '3 things planned, 1 done. the ludicrama does not judge.' }),
+          el('div', { class: 'tile-grid' }, ...['standup', 'review', 'ship 0.8'].map((t) => el('div', { class: 'tile', text: t })))) },
+        { title: 'people', content: el('div', {},
+          el('p', { class: 'big', text: 'ada, bob, you' }),
+          el('ul', { class: 'list' }, el('li', { text: 'ada — online' }), el('li', { text: 'bob — in a meeting' }), el('li', { text: 'you — life maximizer' }))) },
+        { title: 'photos', content: el('div', {},
+          el('p', { class: 'big', text: 'lisbon 2024' }),
+          el('div', { class: 'tile-grid' }, ...['trains', 'studio', 'coast'].map((t) => el('div', { class: 'tile', text: t })))) },
+      ],
+    });
+
+    nav.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-go]');
+      if (li) ludicrama.go(+li.dataset.go);
+    });
+
+    // wait until the strip stops scrolling (smooth scrolls from go() end on their own time)
+    const settleScroll = async () => {
+      const t = ludicrama.track;
+      let last = -1, same = 0;
+      for (let i = 0; i < 60 && same < 3; i++) {
+        await sleep(50);
+        if (Math.abs(t.scrollLeft - last) < 0.5) same++; else { same = 0; last = t.scrollLeft; }
+      }
+    };
+
+    await runTests([
+      ['renders the title and the three sections', () => {
+        assert(document.querySelector('.ludicrama-title').textContent === 'life, maximized', 'title');
+        assert(ludicrama.sections.length === 3, 'sections');
+        assert(ludicrama.index() === 0, 'initial index');
+      }],
+      ['arrow keys move between sections and fire onChange', () => {
+        ludicrama.track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        assert(ludicrama.index() === 1, 'index after ArrowRight: ' + ludicrama.index());
+        ludicrama.track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        assert(ludicrama.index() === 2, 'index after second ArrowRight');
+        ludicrama.track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+        assert(ludicrama.index() === 1, 'ArrowLeft');
+        assert(seen.join() === '1,2,1', 'onChange: ' + seen);
+      }],
+      ['dragging pans the strip', async () => {
+        ludicrama.go(0);
+        await settleScroll();
+        const t = ludicrama.track;
+        const r = t.getBoundingClientRect();
+        t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.left + 400 }));
+        t.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.left + 100 }));
+        assert(t.scrollLeft > 50, 'scrollLeft during drag: ' + t.scrollLeft);
+        t.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'mouse' }));
+        // after release the strip snaps back to the nearest centered section
+      }],
+      ['clicking a peeking section centers it (after the scroll settles, onChange reports it)', async () => {
+        ludicrama.go(0);
+        await settleScroll();
+        click(ludicrama.sections[2]);
+        assert(ludicrama.index() === 2, 'click did not go to section 2');
+        for (let i = 0; i < 40 && seen[seen.length - 1] !== 2; i++) await sleep(50);
+        assert(seen[seen.length - 1] === 2, 'settle onChange: ' + seen);
+      }],
+      ['a mouse click (down+up, no move) on a peeking section navigates; a drag\'s trailing click does not', async () => {
+        const t = ludicrama.track;
+        ludicrama.go(0);
+        await settleScroll();
+        t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'mouse', clientX: 400, clientY: 300 }));
+        window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'mouse', clientX: 400, clientY: 300 }));
+        click(ludicrama.sections[2]);
+        assert(ludicrama.index() === 2, 'plain mouse click did not navigate, index=' + ludicrama.index());
+        ludicrama.go(0);
+        await settleScroll();
+        t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 8, pointerType: 'mouse', clientX: 400, clientY: 300 }));
+        window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 8, pointerType: 'mouse', clientX: 100, clientY: 300 }));
+        window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 8, pointerType: 'mouse', clientX: 100, clientY: 300 }));
+        click(ludicrama.sections[2]);
+        assert(ludicrama.index() === 0, 'trailing click of a drag navigated, index=' + ludicrama.index());
+      }],
+      ['the side nav jumps to a section; setTitle renames the strip', () => {
+        click(nav.querySelector('li[data-go="0"]'));
+        assert(ludicrama.index() === 0, 'nav jump');
+        ludicrama.setTitle('monday, maximized');
+        assert(document.querySelector('.ludicrama-title').textContent === 'monday, maximized', 'setTitle');
+      }],
+    ]);
+  </script>
+</body>
+</html>

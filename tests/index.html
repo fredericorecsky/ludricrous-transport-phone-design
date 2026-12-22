@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LGP7 — tests</title>
+  <link rel="stylesheet" href="../src/fonts.css">
+  <link rel="stylesheet" href="../src/css/tokens.css">
+  <link rel="stylesheet" href="../src/css/base.css">
+  <link rel="stylesheet" href="../src/css/layout.css">
+  <link rel="stylesheet" href="../src/css/components.css">
+  <style>
+    body { padding: 24px 40px; font-size: 14px; }
+    h1 { font-size: 24px; font-weight: 300; }
+    li { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; padding: 2px 0; }
+    li.pass::before { content: "pass "; color: #2f855a; font-weight: 700; }
+    li.fail::before { content: "FAIL "; color: #c53030; font-weight: 700; }
+    li.fail { white-space: pre-wrap; }
+    #summary { font-size: 18px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>LGP7 component tests</h1>
+  <p>Modal/dialog tests live in <a href="modal.html">modal.html</a> (headless browsers stall timers after a
+  modal dialog, so the two groups run in separate pages).</p>
+  <p id="summary">running…</p>
+  <ul id="out"></ul>
+  <script type="module">
+    import { buildShell, attachMenu, openMenuAt, toast, setNotificationsOn, createTabs, createPivot, element } from '../src/js/index.js';
+
+    const results = [];
+    const out = document.getElementById('out');
+    const assert = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const click = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const outsideClick = () => click(document.body);
+    async function test(name, fn) {
+      try { await fn(); results.push(['pass', name, '']); }
+      catch (e) { results.push(['fail', name, String(e && e.stack || e)]); }
+      const [cls, n, err] = results[results.length - 1];
+      out.append(element('li', { class: cls, text: n + (err ? '\n' + err : '') }));
+    }
+    function freshShell() {
+      const host = element('div');
+      document.body.append(host);
+      const shell = buildShell(host, { sideSections: [{ title: 'worktree', content: element('ul', { class: 'list' }, element('li', { text: 'a.md' })) }] });
+      return { host, shell };
+    }
+
+    await test('shell: side + main + tab bar + views + action screen are built', () => {
+      const { host, shell } = freshShell();
+      assert(host.querySelector('.side'), 'no .side');
+      assert(host.querySelector('.main .tabbar .tabs'), 'no tab bar');
+      assert(shell.views.querySelector('.empty .mode-pivot'), 'no action screen pivot');
+      assert(shell.views.querySelector('.empty .actions'), 'no actions');
+      assert(shell.views.querySelector('.empty .info-panel'), 'no info panel');
+      host.remove();
+    });
+
+    await test('pivot: first option current; click switches current, aria-current and callback', () => {
+      const { host, shell } = freshShell();
+      const seen = [];
+      const pivot = createPivot(shell.pivot, [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }], (v) => seen.push(v));
+      assert(pivot.value() === 'all', 'initial value');
+      const spans = shell.pivot.querySelectorAll('[data-view]');
+      assert(spans[0].classList.contains('current') && spans[0].getAttribute('aria-current') === 'true', 'current marker');
+      click(spans[1]);
+      assert(pivot.value() === 'changed' && seen.join() === 'all,changed', 'onChange fired once per change: ' + seen);
+      assert(spans[1].classList.contains('current') && !spans[0].classList.contains('current'), 'current moved');
+      click(spans[1]);
+      assert(seen.length === 2, 'clicking the current one does not fire again');
+      host.remove();
+    });
+
+    await test('menu page: opens on title click; outside click keeps it open; Escape closes; back closes; hover describes; toggle flips in place', async () => {
+      const { host, shell } = freshShell();
+      let toggled = null;
+      attachMenu(shell.sideSections[0].title, () => [
+        { label: 'plugins', description: 'check the plugins', run: () => {} },
+        { label: 'notifications', toggle: true, description: 'the top bar', run: (on) => { toggled = on; } },
+      ]);
+      const title = shell.sideSections[0].title;
+      click(title);
+      const page = host.querySelector('.menu-page');
+      assert(page, 'menu page did not open');
+      assert(title.getAttribute('aria-expanded') === 'true', 'aria-expanded');
+      outsideClick();
+      assert(host.querySelector('.menu-page'), 'outside click closed the menu page (must stay open)');
+      const items = page.querySelectorAll('.menu-item');
+      items[0].dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      assert(page.querySelector('.menu-page-about').textContent === 'check the plugins', 'hover description');
+      click(items[1]);
+      await sleep(0);
+      assert(toggled === false, 'toggle run(false)');
+      assert(items[1].getAttribute('aria-checked') === 'false', 'aria-checked flipped');
+      assert(items[1].querySelector('.switch-text').textContent === 'off', 'switch text');
+      assert(host.querySelector('.menu-page'), 'toggle closed the page');
+      esc();
+      assert(!host.querySelector('.menu-page'), 'Escape did not close the menu page');
+      assert(title.getAttribute('aria-expanded') === 'false', 'aria-expanded reset');
+      click(title);
+      click(host.querySelector('.menu-page .app-page-back'));
+      assert(!host.querySelector('.menu-page'), 'back button did not close');
+      host.remove();
+    });
+
+    await test('app page: opens on top of the menu; outside click closes the page but keeps the menu; second Escape closes the menu', () => {
+      const { host, shell } = freshShell();
+      attachMenu(shell.sideSections[0].title, () => [
+        { label: 'appearance', description: 'looks', page: () => element('div', { class: 'page', text: 'page content' }), run: () => {} },
+      ]);
+      click(shell.sideSections[0].title);
+      click(host.querySelector('.menu-page .menu-item'));
+      assert(host.querySelector('.app-page'), 'app page did not open');
+      assert(host.querySelector('.menu-page'), 'menu page should stay underneath');
+      outsideClick();
+      assert(!host.querySelector('.app-page'), 'outside click did not close the app page');
+      assert(host.querySelector('.menu-page'), 'outside click closed the menu too');
+      esc();
+      assert(!host.querySelector('.menu-page'), 'Escape did not close the menu page');
+      host.remove();
+    });
+
+    await test('selection menu: opens at the point; item click runs and closes; outside click and Escape close', () => {
+      let ran = 0;
+      const menu = openMenuAt(100, 100, [{ label: 'copy', run: () => { ran++; } }]);
+      assert(menu.classList.contains('menu'), 'menu element');
+      click(menu.querySelector('.menu-item'));
+      assert(ran === 1, 'run not called');
+      assert(!document.querySelector('.menu'), 'menu did not close after a choice');
+      openMenuAt(50, 50, [{ label: 'x', run: () => {} }]);
+      outsideClick();
+      assert(!document.querySelector('.menu'), 'outside click did not close the selection menu');
+      openMenuAt(50, 50, [{ label: 'x', run: () => {} }]);
+      esc();
+      assert(!document.querySelector('.menu'), 'Escape did not close the selection menu');
+    });
+
+    await test('toast: shows the inverted bar with title and text, hides by itself; can be switched off', async () => {
+      toast('saved', 'a.md', 60);
+      const bar = document.querySelector('.toast');
+      assert(bar && bar.classList.contains('shown'), 'toast not shown');
+      assert(bar.querySelector('strong').textContent === 'saved', 'toast title');
+      assert(bar.textContent.includes('a.md'), 'toast text');
+      assert(getComputedStyle(bar).backgroundColor !== getComputedStyle(document.body).backgroundColor, 'toast not inverted');
+      await sleep(150);
+      assert(!bar.classList.contains('shown'), 'toast did not hide');
+      setNotificationsOn(false);
+      toast('hidden', '', 60);
+      assert(!document.querySelector('.toast.shown'), 'toast shown while disabled');
+      setNotificationsOn(true);
+    });
+
+    await test('tabs: add/activate/close; the action screen shows when the last closes; active-tab click cycles the view label', async () => {
+      const { host, shell } = freshShell();
+      const tabs = createTabs(shell.tabs, shell.views, shell.empty);
+      assert(!shell.empty.hidden, 'action screen should show with no tabs');
+      const kinds = ['file', 'preview', 'info'];
+      let i = 0;
+      const mk = (id, cycle) => tabs.add({ id, title: id, kindLabel: 'file', element: element('div', { class: 'view' }, element('div', { text: id })), cycle });
+      mk('a.md', async () => kinds[(++i) % kinds.length]);
+      mk('b.md');
+      assert(shell.empty.hidden, 'action screen should hide with tabs open');
+      assert(tabs.activeId() === 'b.md', 'last added is active');
+      tabs.activate('a.md');
+      assert(tabs.get('a.md').header.classList.contains('active'), 'active class');
+      assert(tabs.get('b.md').element.hidden, 'other view hidden');
+      click(tabs.get('a.md').header);
+      await sleep(0);
+      assert(tabs.get('a.md').header.querySelector('.kind').textContent === 'preview', 'cycle did not change the kind label');
+      await tabs.close('b.md');
+      assert(!tabs.has('b.md') && tabs.activeId() === 'a.md', 'close + reactivate');
+      await tabs.close('a.md');
+      assert(!shell.empty.hidden, 'action screen did not come back');
+      host.remove();
+    });
+
+    const passed = results.filter((r) => r[0] === 'pass').length;
+    document.getElementById('summary').textContent = `${passed}/${results.length} passed`;
+    document.title = `TESTS ${passed}/${results.length}` + (passed === results.length ? ' PASS' : ' FAIL');
+    window.__testsDone = true;
+  </script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — hints</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, ask, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, esc } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'Things explain themselves three ways: a native tooltip (the title attribute) on controls, a hover/focus description beside a menu\'s list, and a toast across the top when something happens that may not be in view — in the page\'s colours inverted, so it stands out without a new colour.' }),
+      el('p', { class: 'muted', text: 'Colour is never the only signal: states are also words ("on"/"off", [ok]/[fail]).' }));
+
+    const buttons = el('div', { class: 'actions', style: 'align-items:flex-start' },
+      el('button', { type: 'button', text: 'save', title: 'Save the current file (Ctrl+S)', 'data-act': 'save' }),
+      el('button', { type: 'button', text: 'share', title: 'Copy a share link', 'data-act': 'share' }),
+      el('button', { type: 'button', text: 'delete…', title: 'Ask first — irreversible', 'data-act': 'delete' }));
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'actions', content: buttons, grow: true },
+    ] });
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'about this example', description: 'How things explain themselves, on a page.', page: () => el('div', { class: 'page' },
+        el('h2', { class: 'label', text: 'about' }),
+        el('p', { class: 'muted', text: 'Tooltips on controls, a hover description beside a menu\'s list, a toast across the top — three ways a thing says what it is, none of them colour alone.' })) },
+    ]);
+    attachMenu(shell.sideSections[1].title, () => [
+      { label: 'with tooltip', description: 'This item describes itself when hovered — no separate documentation needed.', run: () => toast('menu', 'hover me') },
+      { label: 'quiet one', description: 'Nothing dramatic here.', run: () => {} },
+    ]);
+    shell.main.append(el('p', { class: 'muted', style: 'margin:auto', text: 'hover the actions on the left — native tooltips; open the "actions" title for the hover description; every action says what it did in a toast.' }));
+
+    buttons.addEventListener('click', (e) => {
+      const act = e.target.closest('button[data-act]')?.dataset.act;
+      if (!act) return;
+      if (act === 'delete') { ask('Delete it?', [{ label: 'Keep', value: 'cancel' }, { label: 'Delete', value: 'delete', danger: true, primary: true }]); return; }
+      toast(act, act === 'save' ? 'saved (mock)' : 'link copied (mock)');
+    });
+
+    await runTests([
+      ['every section title opens a menu', () => {
+        for (const s of shell.sideSections) {
+          click(s.title);
+          assert(document.querySelector('.menu-page'), 'no menu on "' + s.title.textContent.trim() + '"');
+          esc();
+        }
+      }],
+      ['controls carry native tooltips (title)', () => {
+        const btns = buttons.querySelectorAll('button[data-act]');
+        assert(btns.length === 3 && [...btns].every((b) => b.getAttribute('title')), 'missing title');
+        assert(btns[0].getAttribute('title').includes('Ctrl+S'), 'shortcut not in the tooltip');
+      }],
+      ['an action fires a toast that says what it did', () => {
+        click(buttons.querySelector('[data-act="save"]'));
+        const t = document.querySelector('.toast');
+        assert(t && t.classList.contains('shown') && t.textContent.includes('saved'), 'toast');
+      }],
+      ['the menu describes the hovered item', () => {
+        click(shell.sideSections[1].title);
+        const item = document.querySelector('.menu-page .menu-item');
+        item.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+        assert(document.querySelector('.menu-page-about').textContent.includes('describes itself'), 'hover description');
+        esc();
+      }],
+      ['a dangerous action asks in a dialog first', () => {
+        click(buttons.querySelector('[data-act="delete"]'));
+        const d = document.querySelector('dialog.modal');
+        assert(d && d.open && d.textContent.includes('Delete it?'), 'no dialog');
+        assert(d.querySelector('button.danger'), 'no danger button');
+        d.querySelector('button[value="cancel"]').click();
+        assert(d.open === false, 'cancel did not close');
+        d.remove();
+      }],
+    ]);
+  </script>
+</body>
+</html>

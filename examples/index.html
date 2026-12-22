@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LGP7 — examples</title>
+  <link rel="stylesheet" href="../src/fonts.css">
+  <link rel="stylesheet" href="../src/css/tokens.css">
+  <link rel="stylesheet" href="../src/css/base.css">
+  <link rel="stylesheet" href="../src/css/lgp7.css">
+  <style>
+    body { max-width: 40rem; margin: 0 auto; padding: var(--space-5); }
+    h1 { font-size: 56px; font-weight: 200; letter-spacing: -1.5px; text-transform: lowercase; margin: 0 0 8px; }
+    h2 { font-size: 28px; font-weight: 200; letter-spacing: -0.4px; text-transform: lowercase; margin: 36px 0 10px; color: var(--accent); }
+    p.tag { color: var(--muted); font-size: 15px; margin: 0 0 8px; }
+    ul.apps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    ul.apps a { font-size: 26px; font-weight: 200; letter-spacing: -0.3px; text-transform: lowercase; line-height: 1.35; }
+    ul.apps a:hover { color: var(--accent); text-decoration: underline; }
+    ul.apps a small { font-size: 13px; color: var(--muted); margin-left: 10px; letter-spacing: 0; }
+    p.note { margin-top: 36px; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <h1>lgp7 examples</h1>
+  <p class="tag">static, clickable mocks built with the framework in ../src — every page self-tests on load
+  (panel at the bottom, result in the title). Desktop and phone: resize below 800px and the shell stacks.</p>
+
+  <h2>applications</h2>
+  <ul class="apps">
+    <li><a href="ide/">ide<small>the LGP7 IDE this was extracted from</small></a></li>
+    <li><a href="music/">music<small>zune-like hub on a ludicrama: now playing / tracks / queue</small></a></li>
+    <li><a href="notebook/">notebook<small>jupyter-like notebook</small></a></li>
+    <li><a href="chat/">chat<small>discord-like chat</small></a></li>
+    <li><a href="files/">files<small>file navigator</small></a></li>
+  </ul>
+
+  <h2>in context — the components</h2>
+  <ul class="apps">
+    <li><a href="local/menu/">menu<small>a section title's page, the right-click menu, toggles</small></a></li>
+    <li><a href="local/ludicrama/">ludicrama<small>the panorama, parodied: a panning strip of sections under a huge title</small></a></li>
+    <li><a href="local/help/">help<small>documents as an app page with a pivot — the abstraction showcase</small></a></li>
+    <li><a href="local/tabs/">tabs<small>multiple open items, cycling views, closing</small></a></li>
+    <li><a href="local/meta/">meta<small>the action screen: pivot, actions, the info panel</small></a></li>
+    <li><a href="local/hints/">hints<small>tooltips, hover descriptions, toasts — how things explain themselves</small></a></li>
+  </ul>
+
+  <p class="note">Also: <a href="../docs/">docs/diagrams</a> (the hierarchy, mermaid) and
+  <a href="../tests/">tests/</a> (the component behaviour suite). Deep-link a mode with
+  <code>?mode=light</code> on any page.</p>
+</body>
+</html>

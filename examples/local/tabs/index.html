@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — tabs</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, createTabs, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'Tabs are the open items: a bar on top of the content column, one frame per item. A click on the active tab cycles its views (file → info, diff → edit → blame) — one gesture to see more, no view switcher.' }),
+      el('p', { class: 'muted', text: 'A dirty tab has a frame in the accent colour; closing it asks first. With no tab open, the column shows the action screen.' }));
+
+    const files = el('ul', { class: 'list' },
+      el('li', { 'data-f': 'readme.md', text: 'readme.md' }),
+      el('li', { 'data-f': 'app.py', text: 'app.py' }),
+      el('li', { 'data-f': 'util.py', text: 'util.py' }));
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'files', content: files, grow: true },
+    ] });
+
+    const tabs = createTabs(shell.tabs, shell.views, shell.empty);
+    const KINDS = { file: ['file', 'info'], diff: ['diff', 'edit', 'blame'] };
+    function openFile(name) {
+      if (tabs.has(name)) { tabs.activate(name); return; }
+      const kind = name.endsWith('.py') ? 'diff' : 'file';
+      const state = { i: 0 };
+      const view = el('div', { class: 'view' }, el('pre', { style: 'margin:auto;padding:24px;font-family:var(--mono)', text: `${name} — ${kind}` }));
+      tabs.add({ id: name, title: name, kindLabel: kind, element: view,
+        isDirty: () => false,
+        cycle: async () => { state.i = (state.i + 1) % KINDS[kind].length; return KINDS[kind][state.i]; } });
+      toast('open', name);
+    }
+    files.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-f]');
+      if (li) openFile(li.dataset.f);
+    });
+
+    await runTests([
+      ['the action screen shows with no tabs', () => {
+        assert(!shell.empty.hidden, 'empty should be visible');
+      }],
+      ['clicking a file opens and activates its tab', () => {
+        click(files.querySelector('li[data-f="readme.md"]'));
+        assert(tabs.has('readme.md') && tabs.activeId() === 'readme.md', 'tab not active');
+        assert(shell.empty.hidden, 'action screen should hide');
+      }],
+      ['clicking the active tab cycles its view label', async () => {
+        const tab = tabs.get('readme.md');
+        click(tab.header);
+        await new Promise((r) => setTimeout(r, 0));
+        assert(tab.header.querySelector('.kind').textContent === 'info', 'did not cycle to info');
+        click(tab.header);
+        await new Promise((r) => setTimeout(r, 0));
+        assert(tab.header.querySelector('.kind').textContent === 'file', 'did not cycle back');
+      }],
+      ['a python file opens as a diff and cycles diff→edit→blame', async () => {
+        click(files.querySelector('li[data-f="app.py"]'));
+        const tab = tabs.get('app.py');
+        assert(tab.header.querySelector('.kind').textContent === 'diff', 'kind');
+        click(tab.header);
+        await new Promise((r) => setTimeout(r, 0));
+        assert(tab.header.querySelector('.kind').textContent === 'edit', 'cycle 1');
+        click(tab.header);
+        await new Promise((r) => setTimeout(r, 0));
+        assert(tab.header.querySelector('.kind').textContent === 'blame', 'cycle 2');
+      }],
+      ['closing a tab activates the previous one; closing the last shows the action screen', async () => {
+        await tabs.close('app.py');
+        assert(tabs.activeId() === 'readme.md', 'did not fall back');
+        await tabs.close('readme.md');
+        assert(!shell.empty.hidden, 'action screen did not return');
+      }],
+    ]);
+  </script>
+</body>
+</html>

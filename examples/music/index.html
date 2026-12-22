@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mock — music</title>
+  <link rel="stylesheet" href="../../src/fonts.css">
+  <link rel="stylesheet" href="../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../src/css/base.css">
+  <link rel="stylesheet" href="../../src/css/layout.css">
+  <link rel="stylesheet" href="../../src/css/components.css">
+  <link rel="stylesheet" href="../../src/css/lgp7.css">
+  <style>
+    .now { display: flex; gap: var(--space-4); padding: var(--space-4); align-items: center; }
+    .art { width: 180px; height: 180px; flex: none; border: 2px solid var(--lgp-fg); display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 200; color: var(--accent); }
+    .track-title { font-size: 32px; font-weight: 200; text-transform: lowercase; margin: 0; }
+    .track-artist { color: var(--muted); font-size: 15px; margin: 4px 0 16px; }
+    .transport { display: flex; align-items: center; gap: 18px; font-size: 22px; }
+    .transport button { font-size: 22px; padding: 0 6px; }
+    .progress { flex: 1; height: 4px; background: var(--line); cursor: pointer; position: relative; }
+    .progress .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); }
+    .times { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+    table.tracks { width: 100%; border-collapse: collapse; font-size: 15px; }
+    table.tracks td { padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); }
+    table.tracks tr { cursor: pointer; }
+    table.tracks tr:hover td { color: var(--accent); }
+    table.tracks tr.playing td:first-child { color: var(--accent); }
+    table.tracks td.no { width: 2em; color: var(--muted); }
+    table.tracks td.dur { text-align: right; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .ludicrama-section { padding-top: 12rem; }
+  </style>
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, createLudicrama, toast, element as el } from '../../src/js/index.js';
+    import { runTests, assert, click } from '../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const PLAYLISTS = {
+      'road trip': { color: '#1ba1e2', tracks: [
+        ['highway blues', '3:41'], ['gasoline heart', '2:58'], ['night drive', '4:12'], ['coast line', '3:05']] },
+      'jazz': { color: '#e51400', tracks: [
+        ['blue in green', '5:21'], ['so what', '9:02'], ['autumn leaves', '4:47']] },
+      'focus': { color: '#8cbf26', tracks: [
+        ['deep work', '60:00'], ['rainy window', '45:12']] },
+    };
+
+    // --- side: nav with the playlists
+    const nav = el('ul', { class: 'list' });
+    for (const name of Object.keys(PLAYLISTS)) {
+      nav.append(el('li', { 'data-pl': name, text: `${name} (${PLAYLISTS[name].tracks.length})` }));
+    }
+    const shell = buildShell(document.body, { sideSections: [{ title: 'music', content: nav, grow: true }] });
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'now playing', description: 'The transport and the queue.', run: () => toast('music', 'now playing') },
+      { label: 'settings', description: 'Streaming quality, etc.', run: () => toast('music', 'settings (mock)') },
+    ]);
+
+    // --- main: a ludicrama — the hub: now playing / tracks / queue as panning sections
+    const art = el('div', { class: 'art', text: '' });
+    const trackTitle = el('h3', { class: 'track-title', text: '—' });
+    const trackArtist = el('p', { class: 'track-artist', text: 'pick a track' });
+    const playBtn = el('button', { type: 'button', text: '▶', 'aria-label': 'Play/pause' });
+    const prevBtn = el('button', { type: 'button', text: '⏮', 'aria-label': 'Previous' });
+    const nextBtn = el('button', { type: 'button', text: '⏭', 'aria-label': 'Next' });
+    const fill = el('div', { class: 'fill' });
+    const progress = el('div', { class: 'progress', role: 'slider', 'aria-label': 'Seek', tabindex: '0' }, fill);
+    const times = el('div', { class: 'times' }, el('span', { class: 'cur', text: '0:00' }), el('span', { class: 'dur', text: '0:00' }));
+    const list = el('table', { class: 'tracks' });
+    const queue = el('ul', { class: 'list' });
+    const nowDiv = el('div', { class: 'now', style: 'margin:auto' },
+      art,
+      el('div', { style: 'flex:1;min-width:0' }, trackTitle, trackArtist,
+        el('div', { class: 'transport' }, prevBtn, playBtn, nextBtn),
+        el('div', { style: 'margin-top:12px' }, progress, times)));
+    shell.main.replaceChildren();
+    const ludicrama = createLudicrama(shell.main, {
+      title: 'road trip',
+      sections: [
+        { title: 'now playing', content: nowDiv },
+        { title: 'tracks', content: el('div', { style: 'overflow:auto' }, list) },
+        { title: 'queue', content: queue },
+      ],
+    });
+    const titleText = () => ludicrama.el.querySelector('.ludicrama-title').textContent;
+
+    const state = { pl: null, track: -1, playing: false, pos: 0 };
+    const toSec = (s) => { const [m, ss] = s.split(':'); return +m * 60 + +ss; };
+    const toStr = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+    function renderList() {
+      const tracks = PLAYLISTS[state.pl].tracks;
+      list.replaceChildren(...tracks.map(([title, dur], i) =>
+        el('tr', { 'data-i': i, class: i === state.track ? 'playing' : '' },
+          el('td', { class: 'no', text: i === state.track ? '▶' : String(i + 1) }),
+          el('td', { text: title }),
+          el('td', { class: 'dur', text: dur }))));
+    }
+    function renderQueue() {
+      const tracks = PLAYLISTS[state.pl].tracks;
+      const rest = tracks.slice(state.track + 1);
+      queue.replaceChildren(...(rest.length ? rest : tracks).map(([t, d], i) =>
+        el('li', { text: `${t} — ${d}` })));
+    }
+    function renderNow() {
+      const p = PLAYLISTS[state.pl];
+      ludicrama.setTitle(state.pl);
+      art.textContent = state.pl[0].toUpperCase();
+      art.style.borderColor = p.color;
+      art.style.color = p.color;
+      if (state.track >= 0) {
+        const [title, dur] = p.tracks[state.track];
+        trackTitle.textContent = title;
+        trackArtist.textContent = `${state.pl} · ${dur}`;
+        times.lastChild.textContent = dur;
+        fill.style.width = `${(state.pos / toSec(dur)) * 100}%`;
+        times.firstChild.textContent = toStr(state.pos);
+      }
+      playBtn.textContent = state.playing ? '⏸' : '▶';
+    }
+    function selectPlaylist(name) {
+      state.pl = name; state.track = -1; state.playing = false; state.pos = 0;
+      renderList(); renderQueue(); renderNow();
+      toast('playlist', name);
+    }
+    function selectTrack(i) {
+      state.track = i; state.playing = true; state.pos = 0;
+      renderList(); renderQueue(); renderNow();
+    }
+    nav.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-pl]');
+      if (li) selectPlaylist(li.dataset.pl);
+    });
+    list.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr[data-i]');
+      if (tr) selectTrack(+tr.dataset.i);
+    });
+    playBtn.addEventListener('click', () => { if (state.track < 0) selectTrack(0); else { state.playing = !state.playing; renderNow(); } });
+    nextBtn.addEventListener('click', () => { const n = PLAYLISTS[state.pl].tracks.length; selectTrack(((state.track + 1) % n + n) % n); });
+    prevBtn.addEventListener('click', () => { const n = PLAYLISTS[state.pl].tracks.length; selectTrack(((state.track - 1) % n + n) % n); });
+    progress.addEventListener('click', (e) => {
+      if (state.track < 0) return;
+      const r = progress.getBoundingClientRect();
+      const dur = toSec(PLAYLISTS[state.pl].tracks[state.track][1]);
+      state.pos = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur);
+      renderNow();
+    });
+
+    selectPlaylist('road trip');
+
+    await runTests([
+      ['switching playlist updates the ludicrama title, track rows and queue', () => {
+        click(nav.querySelector('li[data-pl="jazz"]'));
+        assert(titleText() === 'jazz', 'title not updated: ' + titleText());
+        assert(list.querySelectorAll('tr').length === 3, 'wrong row count');
+        assert(art.textContent === 'J', 'art initial');
+        assert(queue.querySelectorAll('li').length === 3, 'queue');
+      }],
+      ['the ludicrama pans between now playing / tracks / queue', () => {
+        ludicrama.go(1);
+        assert(ludicrama.index() === 1, 'go(1)');
+        ludicrama.track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        assert(ludicrama.index() === 2, 'arrow to queue');
+        ludicrama.go(0);
+      }],
+      ['clicking a track row plays it (now playing + ▶ marker)', () => {
+        click(list.querySelector('tr[data-i="1"]'));
+        assert(trackTitle.textContent === 'so what', 'now playing title');
+        assert(state.playing && playBtn.textContent === '⏸', 'not playing');
+        assert(list.querySelector('tr[data-i="1"] .no').textContent === '▶', 'row marker');
+      }],
+      ['play/pause toggles the icon', () => {
+        click(playBtn);
+        assert(playBtn.textContent === '▶' && !state.playing, 'did not pause');
+        click(playBtn);
+        assert(playBtn.textContent === '⏸', 'did not resume');
+      }],
+      ['next/prev move through the playlist', () => {
+        click(nextBtn);
+        assert(trackTitle.textContent === 'autumn leaves', 'next: ' + trackTitle.textContent);
+        click(prevBtn);
+        assert(trackTitle.textContent === 'so what', 'prev');
+      }],
+      ['clicking the progress bar seeks', () => {
+        const r = progress.getBoundingClientRect();
+        progress.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2 }));
+        assert(state.pos > 0 && fill.style.width !== '0%', 'did not seek: pos=' + state.pos);
+        assert(times.firstChild.textContent !== '0:00', 'time not updated');
+      }],
+    ]);
+  </script>
+</body>
+</html>

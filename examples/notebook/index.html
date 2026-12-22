@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mock — notebook</title>
+  <link rel="stylesheet" href="../../src/fonts.css">
+  <link rel="stylesheet" href="../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../src/css/base.css">
+  <link rel="stylesheet" href="../../src/css/layout.css">
+  <link rel="stylesheet" href="../../src/css/components.css">
+  <link rel="stylesheet" href="../../src/css/lgp7.css">
+  <style>
+    .nb-title { font-size: 56px; font-weight: 200; letter-spacing: -1.5px; text-transform: lowercase; margin: 0; padding: var(--space-4) var(--space-4) 0; }
+    .cell { border-bottom: 1px solid var(--line); padding: var(--space-2) var(--space-4); }
+    .cell.active { box-shadow: inset 2px 0 0 var(--accent); }
+    .cell-head { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .cell-head button { font-size: 14px; padding: 0 4px; }
+    .cell pre { margin: 8px 0; padding: 8px 10px; background: var(--lgp-surface); font: 13px/1.5 var(--mono); overflow: auto; }
+    .cell .out { display: none; margin: 8px 0 0; padding: 8px 10px; border-left: 2px solid var(--accent); font: 12px/1.5 var(--mono); white-space: pre-wrap; }
+    .cell.ran .out { display: block; }
+    #cells { overflow: auto; }
+  </style>
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, toast, element as el } from '../../src/js/index.js';
+    import { runTests, assert, click, esc } from '../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    // --- side: the notebook outline (one entry per cell)
+    const outline = el('ul', { class: 'list' });
+    const shell = buildShell(document.body, { sideSections: [{ title: 'untitled.ipynb', content: outline, grow: true }] });
+
+    // --- main: cells
+    const nbTitle = el('h2', { class: 'nb-title', text: 'untitled.ipynb' });
+    const cellsEl = el('div', { id: 'cells' });
+    const addBtn = el('button', { type: 'button', text: 'add cell' });
+    const runAllBtn = el('button', { type: 'button', text: 'run all' });
+    shell.main.replaceChildren(nbTitle, cellsEl, el('div', { class: 'actions', style: 'flex-direction:row;padding:0 var(--space-4) var(--space-4)' }, addBtn, runAllBtn));
+
+    let cells = [];
+    let execCount = 0;
+    let active = -1;
+
+    function addCell(code) {
+      const cell = { code, ran: false, n: null };
+      cells.push(cell);
+      const out = el('div', { class: 'out' });
+      const head = el('div', { class: 'cell-head' },
+        el('span', { class: 'in', text: 'In [ ]:' }),
+        el('button', { type: 'button', class: 'run', text: '▷ run', title: 'Run cell' }),
+        el('button', { type: 'button', class: 'del', text: '×', title: 'Delete cell' }));
+      const node = el('div', { class: 'cell' }, head, el('pre', { text: code }), out);
+      cell.node = node; cell.out = out; cell.inEl = head.querySelector('.in');
+      head.querySelector('.run').addEventListener('click', () => runCell(cell));
+      head.querySelector('.del').addEventListener('click', () => {
+        cells = cells.filter((c) => c !== cell);
+        node.remove();
+        renderOutline();
+        toast('cell', 'deleted (mock)');
+      });
+      node.addEventListener('click', () => setActive(cell));
+      cellsEl.append(node);
+      renderOutline();
+      return cell;
+    }
+    function runCell(cell) {
+      execCount += 1;
+      cell.ran = true; cell.n = execCount;
+      cell.inEl.textContent = `In [${execCount}]:`;
+      cell.out.textContent = `Out[${execCount}]: ${cell.code.length} chars processed (mock output)`;
+      cell.node.classList.add('ran');
+      toast('kernel', `cell ${execCount} executed`);
+    }
+    function renderOutline() {
+      outline.replaceChildren(...cells.map((c, i) =>
+        el('li', { 'data-i': i, class: c === cells[active] ? 'current' : '', text: `cell ${i + 1}${c.ran ? ` [${c.n}]` : ''}`, style: c === cells[active] ? 'color:var(--accent)' : '' })));
+    }
+    function setActive(cell) {
+      active = cells.indexOf(cell);
+      cells.forEach((c) => c.node.classList.toggle('active', c === cell));
+      renderOutline();
+    }
+    outline.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-i]');
+      if (li) { setActive(cells[+li.dataset.i]); cells[+li.dataset.i].node.scrollIntoView({ block: 'center' }); }
+    });
+    addBtn.addEventListener('click', () => { const c = addCell('# new cell'); setActive(c); });
+    runAllBtn.addEventListener('click', () => { cells.forEach(runCell); toast('kernel', 'all cells executed'); });
+
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'run all', description: 'Execute every cell top to bottom.', run: () => cells.forEach(runCell) },
+      { label: 'clear outputs', description: 'Hide every output.', run: () => { cells.forEach((c) => { c.ran = false; c.n = null; c.inEl.textContent = 'In [ ]:'; c.node.classList.remove('ran'); }); renderOutline(); } },
+      { label: 'restart kernel', description: 'Fresh state (mock).', run: () => { execCount = 0; toast('kernel', 'restarted'); } },
+    ]);
+
+    addCell('import pandas as pd\ndf = pd.read_csv("trains.csv")\ndf.head()');
+    addCell('df.groupby("line").delay.mean().plot()');
+    addCell('%matplotlib inline');
+
+    await runTests([
+      ['outline lists the three cells', () => {
+        assert(outline.querySelectorAll('li').length === 3, 'outline count');
+      }],
+      ['running a cell shows output and numbers it', () => {
+        click(cellsEl.querySelectorAll('.cell')[0].querySelector('.run'));
+        const c = cellsEl.querySelectorAll('.cell')[0];
+        assert(c.classList.contains('ran'), 'no ran class');
+        assert(c.querySelector('.in').textContent === 'In [1]:', 'counter');
+        assert(c.querySelector('.out').textContent.includes('Out[1]'), 'output');
+      }],
+      ['run all executes every cell again, counters keep counting', () => {
+        click(runAllBtn);
+        assert(cells.every((c) => c.ran), 'not all ran');
+        assert(cells[2].inEl.textContent === 'In [4]:', 'last counter: ' + cells[2].inEl.textContent);
+      }],
+      ['add cell appends and activates it', () => {
+        click(addBtn);
+        assert(cells.length === 4 && outline.querySelectorAll('li').length === 4, 'not added');
+        assert(cells[3].node.classList.contains('active'), 'not active');
+      }],
+      ['clicking the outline activates that cell', () => {
+        click(outline.querySelector('li[data-i="1"]'));
+        assert(cells[1].node.classList.contains('active') && !cells[3].node.classList.contains('active'), 'active not moved');
+      }],
+      ['the title menu opens and Escape closes it', () => {
+        click(shell.sideSections[0].title);
+        assert(document.querySelector('.menu-page'), 'menu did not open');
+        esc();
+        assert(!document.querySelector('.menu-page'), 'Escape did not close');
+      }],
+    ]);
+  </script>
+</body>
+</html>

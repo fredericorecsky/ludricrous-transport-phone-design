@@ -1,0 +1,18 @@
+/* Base elements. Reads only the tokens in tokens.css — no literal colours. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: var(--text)/1.45 var(--sans);
+}
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); text-decoration: none; }
+:focus-visible { outline: var(--focus); outline-offset: 1px; }
+::selection { background: var(--accent); color: #fff; }
+[hidden] { display: none !important; }
+
+/* Small utilities shared by every component. */
+.muted { color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

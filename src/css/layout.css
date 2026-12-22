@@ -1,0 +1,18 @@
+/* The shell: a side panel on the left, the main column on the right; stacked on a narrow screen. */
+body.shell {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+}
+.side {
+  display: flex; flex-direction: column; min-height: 0; height: 100vh;
+  background: var(--panel); border-right: 1px solid var(--line);
+}
+.block { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.block.grow { flex: 1; min-height: 0; overflow: auto; }
+.main { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100vh; }
+
+@media (max-width: 800px) {
+  body.shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .side { height: auto; max-height: 45vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .main { height: auto; min-height: 55vh; }
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LGP7 — diagrams</title>
+  <link rel="stylesheet" href="../src/fonts.css">
+  <link rel="stylesheet" href="../src/css/tokens.css">
+  <link rel="stylesheet" href="../src/css/base.css">
+  <style>
+    body { max-width: 60rem; margin: 0 auto; padding: var(--space-4) var(--space-5) var(--space-5); }
+    h1 { font-size: 28px; font-weight: 300; }
+    h2 { font-size: 20px; font-weight: 400; margin-top: var(--space-4); }
+    table { border-collapse: collapse; margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+    th, td { text-align: left; vertical-align: top; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 500; }
+    code { font-family: var(--mono); font-size: 0.92em; }
+    pre.mermaid { display: flex; justify-content: center; overflow: auto; padding: var(--space-3); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .err { color: var(--danger); font-family: var(--mono); font-size: var(--text-sm); white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="doc">loading diagrams.md…</div>
+  <script src="../vendor/mermaid.min.js"></script>
+  <script type="module">
+    mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.mode === 'dark' ? 'dark' : 'default' });
+
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = s => esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+    // Line-based markdown: headings, pipe tables, lists, paragraphs, inline markup. Code fences are
+    // extracted before this runs (only mermaid fences exist in diagrams.md).
+    function renderMdText(md) {
+      const out = [];
+      let para = [], table = [], list = [];
+      const flushPara = () => { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } };
+      const flushTable = () => {
+        if (!table.length) return;
+        const head = table[0].split('|').map(c => c.trim()).filter(Boolean);
+        const rows = table.slice(2).map(r => r.split('|').map(c => c.trim()).filter(Boolean));
+        out.push('<table><thead><tr>' + head.map(h => '<th>' + inline(h) + '</th>').join('') + '</tr></thead><tbody>' +
+          rows.map(r => '<tr>' + r.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>');
+        table = [];
+      };
+      const flushList = () => { if (list.length) { out.push('<ul>' + list.map(i => '<li>' + inline(i) + '</li>').join('') + '</ul>'); list = []; } };
+      for (const line of md.split('\n')) {
+        const h = line.match(/^(#{1,4})\s+(.*)/);
+        if (h) { flushPara(); flushTable(); flushList(); out.push('<h' + h[1].length + '>' + inline(h[2]) + '</h' + h[1].length + '>'); continue; }
+        if (/^\s*\|.*\|$/.test(line)) { flushPara(); flushList(); table.push(line); continue; }
+        if (/^\s*-\s+/.test(line)) { flushPara(); flushTable(); list.push(line.replace(/^\s*-\s+/, '')); continue; }
+        if (/^\s*$/.test(line)) { flushPara(); flushTable(); flushList(); continue; }
+        flushTable(); flushList(); para.push(line);
+      }
+      flushPara(); flushTable(); flushList();
+      return out.join('\n');
+    }
+
+    const md = await (await fetch('diagrams.md')).text();
+    const codes = (md.match(/```mermaid\n[\s\S]*?```/g) || [])
+      .map(b => b.replace(/^```mermaid\n/, '').replace(/```\s*$/, ''));
+    const chunks = md.split(/```mermaid\n[\s\S]*?```/);
+
+    let html = '';
+    for (let i = 0; i < chunks.length; i++) {
+      html += renderMdText(chunks[i]);
+      if (i < codes.length) html += '<div data-mermaid="' + i + '"></div>';
+    }
+    document.getElementById('doc').innerHTML = html;
+
+    for (let i = 0; i < codes.length; i++) {
+      const el = document.querySelector('[data-mermaid="' + i + '"]');
+      try {
+        const r = await mermaid.render('lgp7d' + i, codes[i]);
+        el.outerHTML = '<pre class="mermaid">' + r.svg + '</pre>';
+      } catch (e) {
+        el.outerHTML = '<pre class="err">' + esc(e && e.message ? e.message : e) + '</pre>';
+      }
+    }
+  </script>
+</body>
+</html>

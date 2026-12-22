@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — help</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, openAppPage, createPivot, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, esc } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'Help is an app page, not a tab and not a dialog: a pivot row of the documents\' names over the document itself, rendered in the page\'s own type and colours (thin lowercase headings, accent h3, code with a left rule).' }),
+      el('p', { class: 'muted', text: 'That is why help is the best content for the abstractions: every screen name, class and rule in DESIGN.md is shown here in the design\'s own voice.' }));
+
+    const openHelpBtn = el('button', { type: 'button', text: 'open help' });
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'app', content: el('div', { style: 'display:flex;flex-direction:column;align-items:flex-start;gap:8px' }, openHelpBtn), grow: true },
+    ] });
+    shell.main.append(el('p', { class: 'muted', style: 'margin:auto', text: 'the app itself — open help from the left.' }));
+
+    const DOCS = {
+      readme: `<h1>readme</h1><p>What the app is. <strong>Content over chrome</strong>: no toolbar, no icons — titles are the menus.</p><p>See <code>DESIGN.md</code> for the rules.</p>`,
+      design: `<h1>design</h1><p>The stack, bottom first: <strong>action screen ← menu page ← app page</strong>. Dialogs, the selection menu and the toast sit above everything.</p><h2>one gesture</h2><p>A click on the active tab cycles its views — there is no view switcher.</p>`,
+      api: `<h1>api</h1><p>Components are ES modules: <code>attachMenu(title, items)</code>, <code>openAppPage({name, content})</code>, <code>createPivot(el, options, onChange)</code>, <code>createTabs(bar, views, empty)</code>, <code>ask(message, choices)</code>, <code>toast(title, text)</code>.</p><table><tr><th>component</th><th>classes</th></tr><tr><td>menu page</td><td>.menu-page .menu-page-items .menu-item</td></tr><tr><td>app page</td><td>.app-page .app-page-header .page</td></tr></table>`,
+    };
+
+    openHelpBtn.addEventListener('click', (event) => {
+      event.stopPropagation();  // opening a page must not reach the document's outside-click handler
+      const pivotEl = el('div', { class: 'pivot', role: 'tablist' });
+      const docEl = el('div', { class: 'doc' });
+      const pivot = createPivot(pivotEl, Object.keys(DOCS).map((k) => ({ value: k, label: k })), (v) => { docEl.innerHTML = DOCS[v]; });
+      pivot.select('readme');
+      openAppPage({ name: 'help', content: el('div', { class: 'page', style: 'max-width:none' }, pivotEl, docEl) });
+    });
+
+    await runTests([
+      ['open help shows the app page with the pivot and the first document', () => {
+        click(openHelpBtn);
+        assert(document.querySelector('.app-page'), 'app page did not open');
+        assert(document.querySelector('.pivot'), 'no pivot');
+        assert(document.querySelector('.doc h1').textContent === 'readme', 'doc content');
+      }],
+      ['the pivot switches documents', () => {
+        click(document.querySelectorAll('.pivot [role="button"]')[2]);
+        assert(document.querySelector('.doc h1').textContent === 'api', 'doc did not switch');
+        assert(document.querySelector('.doc table'), 'api table missing');
+      }],
+      ['Escape closes the help page', () => {
+        esc();
+        assert(!document.querySelector('.app-page'), 'escape did not close the app page');
+      }],
+      ['the back button also closes it', () => {
+        click(openHelpBtn);
+        click(document.querySelector('.app-page .app-page-back'));
+        assert(!document.querySelector('.app-page'), 'back did not close');
+      }],
+    ]);
+  </script>
+</body>
+</html>

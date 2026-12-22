@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LGP7 — modal tests</title>
+  <link rel="stylesheet" href="../src/fonts.css">
+  <link rel="stylesheet" href="../src/css/tokens.css">
+  <link rel="stylesheet" href="../src/css/base.css">
+  <link rel="stylesheet" href="../src/css/layout.css">
+  <link rel="stylesheet" href="../src/css/components.css">
+  <style>
+    body { padding: 24px 40px; font-size: 14px; }
+    h1 { font-size: 24px; font-weight: 300; }
+    li { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; padding: 2px 0; }
+    li.pass::before { content: "pass "; color: #2f855a; font-weight: 700; }
+    li.fail::before { content: "FAIL "; color: #c53030; font-weight: 700; }
+    li.fail { white-space: pre-wrap; }
+    #summary { font-size: 18px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>LGP7 dialog tests</h1>
+  <p>Kept in their own page because headless browsers stall timers after a modal dialog opens; in a real browser
+  both pages run the same way. Note: <code>ask()</code> resolves on the dialog's <code>close</code> event — the
+  first test awaits it; the rest assert the closed state synchronously, which is what <code>close(value)</code>
+  sets immediately.</p>
+  <p id="summary">running…</p>
+  <ul id="out"></ul>
+  <script type="module">
+    import { buildShell, attachMenu, closeMenu, closePage, ask, openModal, createTabs, element } from '../src/js/index.js';
+
+    const results = [];
+    const out = document.getElementById('out');
+    const assert = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+    const click = (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    async function test(name, fn) {
+      try { closePage(); closeMenu(); await fn(); results.push(['pass', name, '']); }
+      catch (e) { results.push(['fail', name, String(e && e.stack || e)]); }
+      const [cls, n, err] = results[results.length - 1];
+      out.append(element('li', { class: cls, text: n + (err ? '\n' + err : '') }));
+    }
+    const removeDialog = () => document.querySelector('dialog.modal')?.remove();
+
+    // The one awaited close: proves ask() resolves with the chosen button's value and removes the dialog.
+    await test('modal: a choice resolves with the button value and removes the dialog', async () => {
+      const p = ask('Delete this file?', [
+        { label: 'Cancel', value: 'cancel' },
+        { label: 'Delete', value: 'delete', danger: true, primary: true },
+      ]);
+      const dialog = document.querySelector('dialog.modal');
+      assert(dialog && dialog.open, 'dialog not open');
+      assert(dialog.querySelector('button.danger'), 'danger class missing');
+      assert(dialog.querySelector('button.primary'), 'primary class missing');
+      dialog.querySelector('button[value="delete"]').click();
+      assert((await p) === 'delete', 'wrong value');
+      assert(!document.querySelector('dialog.modal'), 'dialog not removed');
+    });
+
+    await test('modal: Enter in a one-line field presses the primary button', () => {
+      openModal({
+        title: 'New file', content: [element('input', { class: 'field', type: 'text', placeholder: 'name' })],
+        buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Create', value: 'create', primary: true }],
+      });
+      const dialog = document.querySelector('dialog.modal');
+      assert(dialog?.open, 'dialog not open');
+      dialog.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      assert(dialog.open === false, 'Enter did not close the dialog');
+      assert(dialog.returnValue === 'create', 'returnValue should be the primary value, got ' + dialog.returnValue);
+      removeDialog();
+    });
+
+    await test('modal: while a dialog is open, Escape does not reach the menu layer underneath', () => {
+      const host = element('div');
+      document.body.append(host);
+      const shell = buildShell(host, { sideSections: [{ title: 'worktree', content: '' }] });
+      attachMenu(shell.sideSections[0].title, () => [{ label: 'x', run: () => {} }]);
+      click(shell.sideSections[0].title);
+      assert(host.querySelector('.menu-page'), 'menu page did not open');
+      openModal({ message: 'Sure?', buttons: [{ label: 'No', value: 'no' }] });
+      const dialog = document.querySelector('dialog.modal');
+      esc();
+      assert(dialog.open, 'Escape closed the modal');
+      assert(host.querySelector('.menu-page'), 'Escape closed the menu page under the modal');
+      dialog.querySelector('button').click();
+      assert(dialog.open === false, 'button click did not close the dialog');
+      removeDialog();
+      esc();
+      assert(!host.querySelector('.menu-page'), 'Escape should close the menu once the modal is gone');
+      host.remove();
+    });
+
+    await test('tabs: closing a dirty tab asks first (dialog with save choices); "Don\'t save" closes without saving', () => {
+      const host = element('div');
+      document.body.append(host);
+      const shell = buildShell(host, { sideSections: [] });
+      const tabs = createTabs(shell.tabs, shell.views, shell.empty);
+      let saved = false;
+      tabs.add({ id: 'dirty.md', title: 'dirty.md', kindLabel: 'file', element: element('div', { class: 'view' }),
+        isDirty: () => true, save: async () => { saved = true; return true; } });
+      click(tabs.get('dirty.md').header.querySelector('.close'));
+      const dialog = document.querySelector('dialog.modal');
+      assert(dialog?.open, 'no save dialog for a dirty tab');
+      assert(dialog.textContent.includes('Save your changes to dirty.md?'), 'dialog message');
+      assert(dialog.querySelector('button[value="discard"]'), 'no "Don\'t save" choice');
+      dialog.querySelector('button[value="discard"]').click();
+      assert(dialog.open === false, 'discard did not close the dialog');
+      assert(!saved, 'discard must not save');
+      removeDialog();
+      host.remove();
+    });
+
+    const passed = results.filter((r) => r[0] === 'pass').length;
+    document.getElementById('summary').textContent = `${passed}/${results.length} passed`;
+    document.title = `MODAL TESTS ${passed}/${results.length}` + (passed === results.length ? ' PASS' : ' FAIL');
+    window.__testsDone = true;
+  </script>
+</body>
+</html>

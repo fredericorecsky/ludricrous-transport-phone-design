@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mock — ide</title>
+  <link rel="stylesheet" href="../../src/fonts.css">
+  <link rel="stylesheet" href="../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../src/css/base.css">
+  <link rel="stylesheet" href="../../src/css/layout.css">
+  <link rel="stylesheet" href="../../src/css/components.css">
+  <link rel="stylesheet" href="../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, openMenuAt, ask, toast, createTabs, createPivot, element as el } from '../../src/js/index.js';
+    import { runTests, assert, click, esc } from '../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    // --- side: worktree picker + files (title opens its menu), the file list with git marks
+    const worktreeSel = el('select', { 'aria-label': 'Worktree' },
+      el('option', { text: 'git.frederico.me/editor' }), el('option', { text: 'git.frederico.me/ludricrous-transport-phone-design' }));
+    worktreeSel.addEventListener('change', () => toast('worktree', worktreeSel.value));
+
+    const files = [
+      { name: 'editor/api.py', mark: 'M' },
+      { name: 'editor/server.py', mark: '' },
+      { name: 'static/app.css', mark: 'M' },
+      { name: 'DESIGN.md', mark: 'A' },
+      { name: 'README.md', mark: '' },
+    ];
+    const tree = el('ul', { class: 'list' });
+    for (const f of files) {
+      tree.append(el('li', { 'data-name': f.name },
+        el('span', { class: 'mark' + (f.mark ? ' mark-' + f.mark : ''), text: f.mark, style: 'margin-left:0' }),
+        el('span', { text: f.name, style: 'margin-left:6px' })));
+    }
+
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'worktree', content: worktreeSel },
+      { title: 'files', content: tree, grow: true },
+    ] });
+
+    // --- files title menu: the files-view pivot + refresh
+    let view = 'changed';
+    const pivot = { value: () => view };
+    attachMenu(shell.sideSections[1].title, () => [
+      { label: 'all files', checked: view === 'all', description: 'Every file of the worktree.', run: () => setView('all') },
+      { label: 'changed only', checked: view === 'changed', description: 'Only what git sees changed.', run: () => setView('changed') },
+      '-',
+      { label: 'refresh', description: 'Ask git again.', run: () => toast('files', 'refreshed') },
+    ]);
+    function setView(v) { view = v; pivotSel.select(v); toast('files view', v); }
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'refresh', description: 'Ask git again for this worktree\'s state.', run: () => toast('worktree', 'refreshed (mock)') },
+      { label: 'open in files', description: 'Show this worktree in the files app (mock).', run: () => toast('worktree', 'files (mock)') },
+    ]);
+
+    // --- tabs: app.py (file→info), the diff of util.py (diff→edit→blame)
+    const tabs = createTabs(shell.tabs, shell.views, shell.empty);
+    const kinds = { file: ['file', 'info'], diff: ['diff', 'edit', 'blame'] };
+    function openTab(name, kind) {
+      if (tabs.has(name)) { tabs.activate(name); return; }
+      const state = { i: 0 };
+      const viewEl = el('div', { class: 'view' }, el('pre', { style: 'margin:auto;padding:24px;font-family:var(--mono)', text: `${name} — ${kind}` }));
+      tabs.add({ id: name, title: name, kindLabel: kind, element: viewEl,
+        cycle: async () => { state.i = (state.i + 1) % kinds[kind].length; return kinds[kind][state.i]; } });
+    }
+    openTab('editor/api.py', 'file');
+    openTab('diff util.py', 'diff');
+
+    // clicking a file in the tree opens its tab
+    tree.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-name]');
+      if (li) openTab(li.dataset.name, 'file');
+    });
+
+    // --- action screen
+    const pivotSel = createPivot(shell.pivot, [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }], (v) => { view = v; });
+    pivotSel.select('changed');
+    const delBtn = el('button', { type: 'button', text: 'delete…' });
+    delBtn.addEventListener('click', async () => {
+      const answer = await ask('Delete the selected files?', [
+        { label: 'Cancel', value: 'cancel' }, { label: 'Delete', value: 'delete', danger: true, primary: true }]);
+      if (answer === 'delete') toast('delete', 'gone (mock)');
+    });
+    shell.actions.append(el('button', { type: 'button', text: 'new file' }), el('button', { type: 'button', text: 'new folder' }), delBtn);
+    shell.actions.firstChild.addEventListener('click', () => toast('new file', 'nothing written (mock)'));
+    shell.info.replaceChildren(
+      el('h3', { text: 'branch' }), el('p', { text: 'main · 3 changed' }),
+      el('h3', { text: 'last commit' }), el('p', { text: 'v0.9.0 notes everywhere' }));
+    shell.info.hidden = false;
+
+    shell.main.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openMenuAt(e.clientX, e.clientY, [
+        { label: 'stage', run: () => toast('stage', 'staged (mock)') },
+        { label: 'llm note', run: () => toast('note', 'added (mock)') },
+      ]);
+    });
+
+    await runTests([
+      ['every section title opens a menu', () => {
+        for (const s of shell.sideSections) {
+          click(s.title);
+          assert(document.querySelector('.menu-page'), 'no menu on "' + s.title.textContent.trim() + '"');
+          esc();
+        }
+      }],
+      ['clicking a file in the tree opens its tab', () => {
+        click(tree.querySelector('li[data-name="DESIGN.md"]'));
+        assert(tabs.has('DESIGN.md') && tabs.activeId() === 'DESIGN.md', 'tab not opened/activated');
+      }],
+      ['active tab click cycles the view label', async () => {
+        const tab = tabs.get('DESIGN.md');
+        click(tab.header);
+        await new Promise((r) => setTimeout(r, 0));
+        assert(tab.header.querySelector('.kind').textContent === 'info', 'did not cycle file->info');
+      }],
+      ['files menu switches the pivot to all files', () => {
+        click(shell.sideSections[1].title);
+        const items = document.querySelectorAll('.menu-page .menu-item');
+        click(items[0]);
+        assert(view === 'all' && pivotSel.value() === 'all', 'view did not switch');
+        esc();
+      }],
+      ['right-click opens the selection menu, Escape closes it', () => {
+        shell.main.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 }));
+        assert(document.querySelector('.menu'), 'selection menu did not open');
+        esc();
+        assert(!document.querySelector('.menu'), 'Escape did not close it');
+      }],
+      ['closing all tabs shows the action screen with the pivot', async () => {
+        await tabs.closeAll();
+        assert(!shell.empty.hidden, 'action screen hidden');
+        assert(shell.pivot.querySelectorAll('[data-view]').length === 2, 'pivot missing');
+      }],
+    ]);
+  </script>
+</body>
+</html>
