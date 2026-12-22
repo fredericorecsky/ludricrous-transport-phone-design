@@ -3,6 +3,8 @@ export { attachMenu, openMenuPage, openMenuAt, openAppPage, closeMenu, closePage
 export { openModal, ask } from './components/modal.js';
 export { toast, setNotificationsOn } from './components/toast.js';
 export { createTabs } from './components/tabs.js';
+export { createTree, changeTree, marksByPath, markFor, isStaged } from './components/tree.js';
+export { folderBrowser } from './components/folderbrowser.js';
 export { createPivot } from './components/pivot.js';
 export { createLudicrama } from './components/ludicrama.js';
 export { buildShell } from './components/screen.js';

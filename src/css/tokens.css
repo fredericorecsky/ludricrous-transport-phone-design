@@ -15,6 +15,8 @@
   --problem-line-error: #4a1414; --problem-line-warning: #3a3210;
   /* tab/view state frames */
   --tab-dirty: #1ba1e2; --tab-idle: #555; --tab-error: #b23c34;
+  /* tree marks (components/tree.js) */
+  --mark-m: #e0b354; --mark-a: #68c58b; --mark-d: #f07878; --mark-u: #8b929a;
   /* type */
   --sans: "Selawik", "Segoe UI", "Helvetica Neue", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -38,5 +40,6 @@
   --added: #d9f2de; --removed: #f9dcdc; --changed: #f7efcd;
   --problem-line-error: #f9dcdc; --problem-line-warning: #f7efcd;
   --tab-idle: #bbb;
+  --mark-m: #b7791f; --mark-a: #2f855a; --mark-d: #c53030; --mark-u: #6b7178;
   color-scheme: light;
 }

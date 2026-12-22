@@ -16,6 +16,8 @@
   --problem-line-error: #4a1414; --problem-line-warning: #3a3210;
   /* tab/view state frames */
   --tab-dirty: #1ba1e2; --tab-idle: #555; --tab-error: #b23c34;
+  /* tree marks (components/tree.js) */
+  --mark-m: #e0b354; --mark-a: #68c58b; --mark-d: #f07878; --mark-u: #8b929a;
   /* type */
   --sans: "Selawik", "Segoe UI", "Helvetica Neue", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -39,6 +41,7 @@
   --added: #d9f2de; --removed: #f9dcdc; --changed: #f7efcd;
   --problem-line-error: #f9dcdc; --problem-line-warning: #f7efcd;
   --tab-idle: #bbb;
+  --mark-m: #b7791f; --mark-a: #2f855a; --mark-d: #c53030; --mark-u: #6b7178;
   color-scheme: light;
 }
 /* Base elements. Reads only the tokens in tokens.css — no literal colours. */
@@ -271,6 +274,32 @@ select {
 .switch[aria-checked="true"] .switch-thumb { left: 16px; }
 .switch-text { width: 2em; font-size: var(--text-xs); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .switch-track, .switch-thumb { transition: none; } }
+
+/* Tree (components/tree.js): files and folders, twisties, change marks. */
+.tree { font-family: var(--mono); font-size: var(--text-sm); }
+.tree-item { display: flex; gap: 6px; align-items: center; padding: 1px 4px; cursor: pointer; white-space: nowrap; }
+.tree-item:hover, .tree-item:focus-visible { color: var(--accent); outline: none; }
+.tree-item.deleted .name { text-decoration: line-through; color: var(--muted); }
+.tree-item.ignored .name { color: var(--muted); font-style: italic; opacity: 0.7; }
+.tree-item .twisty { width: 1em; color: var(--muted); }
+.tree-item .name { overflow: hidden; text-overflow: ellipsis; }
+.tree-children { padding-left: 14px; }
+.mark { margin-left: auto; font-size: 11px; font-weight: 700; }
+.mark.staged { color: var(--mark-a); }
+.mark-M { color: var(--mark-m); } .mark-A { color: var(--mark-a); } .mark-D { color: var(--mark-d); } .mark-U { color: var(--mark-u); }
+
+/* Folder browser (components/folderbrowser.js): crumbs and entries. */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-family: var(--mono); font-size: var(--text-sm); }
+.crumb { border: 0; background: none; padding: 1px 4px; color: var(--accent); }
+.crumb:last-child { color: var(--fg); font-weight: 600; }
+.folders {
+  list-style: none; margin: 8px 0; padding: 4px; height: 14rem; overflow: auto;
+  border: 1px solid var(--line); font-family: var(--mono); font-size: var(--text-sm);
+}
+.folders li { padding: 2px 6px; }
+.folders .folder, .folders .file { cursor: pointer; }
+.folders .folder:hover, .folders .folder:focus-visible, .folders .file:hover, .folders .file:focus-visible { color: var(--accent); outline: none; }
+.folders .picked { background: var(--lgp-surface); box-shadow: inset 2px 0 0 var(--accent); }
 /* The LGP7 look (Metro) — the one design, always on. Tokens live in tokens.css (dark by default,
    <html data-mode="light"> for white). Square corners, no shadows, no gradients: typography carries
    the hierarchy, one accent (#1ba1e2) used only for attention. This file only restyles components;
