@@ -1,0 +1,2 @@
+
+* menu pages broke for the editor after vendoring v0.2.0: the vendored menu.js expects a page item's `page` to be a content FUNCTION (`page: () => el`), while the editor's own components (replaced by the vendor) treated it as a flag (`page: true`) with the real opening in `run`. `entry.page()` on a boolean throws, so no menu page opened. Fixed editor-side (placeholder content function + async open in run). If the flag form was intentional, the vendored contract change is breaking for embedders — worth a CHANGELOG note on the ludi side.

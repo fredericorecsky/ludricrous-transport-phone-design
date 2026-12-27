@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — tree</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, createPivot, createTree, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, sleep } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'The tree is the side panel’s file view. Folders load as they open and are remembered; a click on a file opens it. The pivot switches between all files and the changed ones: in the changed view every folder is open, a modified file opens its diff, and a deleted file is struck through.' }),
+      el('p', { class: 'muted', text: 'State is visible without words: a letter mark on a file says what changed (M modified, A added, D deleted, U untracked), a dot on a folder says it holds a change, and green means fully staged.' }));
+
+    const FS = {
+      '': { entries: [
+        { name: 'src', path: 'src', dir: true },
+        { name: 'readme.md', path: 'readme.md', dir: false },
+        { name: '.git', path: '.git', dir: true, ignored: true },
+      ] },
+      'src': { entries: [
+        { name: 'app.py', path: 'src/app.py', dir: false },
+        { name: 'util.py', path: 'src/util.py', dir: false },
+      ] },
+    };
+    const CHANGES = [
+      { code: ' M', path: 'src/app.py' },
+      { code: 'M ', path: 'readme.md' },
+      { code: '??', path: '.gitignore' },
+    ];
+
+    const opened = [];
+    const diffs = [];
+    let folders = [];
+    const pivotBox = el('div', { class: 'pivot' });
+    const treeBox = el('div', { class: 'tree' });
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'worktree', content: el('div', {}, pivotBox, treeBox), grow: true },
+    ] });
+
+    const tree = createTree(treeBox, {
+      loadFolder: async (wt, path) => FS[path],
+      onOpenFile: (p) => { opened.push(p); toast('open', p); },
+      onOpenDiff: (p) => { diffs.push(p); toast('diff', p); },
+      onFoldersChanged: (f) => { folders = f; },
+    });
+    const pivot = createPivot(pivotBox,
+      [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }],
+      async (v) => { await tree.setView(v); });
+    await tree.show('demo', [], CHANGES);
+
+    await runTests([
+      ['the root lists folders, files and ignored entries', () => {
+        assert(treeBox.querySelectorAll('.tree-item').length === 3, 'root entries');
+        assert(treeBox.querySelector('.tree-item[title=".git (ignored)"]').classList.contains('ignored'), 'ignored styling');
+      }],
+      ['a folder expands on click, loads its children and is remembered', async () => {
+        click(treeBox.querySelector('.tree-item[title="src"]'));
+        await sleep(0);
+        assert(treeBox.querySelector('.tree-item[title="src/util.py"]'), 'children not loaded');
+        assert(folders.includes('src'), 'onFoldersChanged did not fire');
+      }],
+      ['changed files carry a letter mark; fully staged is green', () => {
+        const mark = treeBox.querySelector('.tree-item[title="readme.md"] .mark');
+        assert(mark.textContent === 'M' && mark.classList.contains('staged'), 'staged M mark');
+        assert(treeBox.querySelector('.tree-item[title="src"] .mark').textContent === '•', 'folder dot');
+      }],
+      ['clicking a file opens it', () => {
+        click(treeBox.querySelector('.tree-item[title="readme.md"]'));
+        assert(opened.join() === 'readme.md', 'did not open');
+      }],
+      ['the pivot switches to the changed view (all folders open)', async () => {
+        click(pivot.spans.get('changed'));
+        await sleep(0);
+        const names = [...treeBox.querySelectorAll('.tree-item .name')].map((n) => n.textContent);
+        assert(names.includes('app.py') && names.includes('.gitignore'), 'changed entries: ' + names);
+        assert(tree.view() === 'changed', 'view did not switch');
+      }],
+      ['in the changed view a modified file opens the diff', () => {
+        click(treeBox.querySelector('.tree-item[title="src/app.py"]'));
+        assert(diffs.join() === 'src/app.py', 'did not open the diff');
+      }],
+    ]);
+  </script>
+</body>
+</html>

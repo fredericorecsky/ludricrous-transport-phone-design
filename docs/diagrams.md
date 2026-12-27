@@ -1,6 +1,6 @@
 # LGP7 — hierarchy diagrams
 
-Sources for the mermaid diagrams, rendered by [index.html](index.html). Update this file and
+Sources for the mermaid diagrams, rendered by [diagrams.html](diagrams.html). Update this file and
 `../DESIGN.md` in the same commit as any component change.
 
 ## 1. Screen stack
@@ -29,6 +29,8 @@ flowchart TB
 flowchart TB
     subgraph shell["Shell — screen.js"]
         SIDE["SidePanel (.side)"]
+        TREE["Tree — tree.js<br/>.tree .tree-item .tree-children .mark"]
+        FB["FolderBrowser — folderbrowser.js<br/>.crumbs .crumb .folders"]
         MAIN2["Main (.main)"]
     end
     subgraph main["Main"]
@@ -56,6 +58,8 @@ flowchart TB
     shell --> main
     main --> pages
     main --> LU
+    SIDE --> TREE
+    SIDE --> FB
     shell --> overlays
     pages --> controls
 ```
@@ -76,6 +80,8 @@ flowchart TB
 | Toast | `toast.js` | `.toast`, `.toast.shown` |
 | Pivot | `pivot.js` | `.pivot button`, `.pivot .current` |
 | Switch | CSS + aria | `.switch[aria-checked]`, `.switch-track`, `.switch-thumb`, `.switch-text` |
+| Tree | `tree.js` | `.tree`, `.tree-item`, `.tree-children`, `.twisty`, `.name`, `.mark` (+ `.staged`, `.ignored`, `.deleted`) |
+| Folder browser | `folderbrowser.js` | `.crumbs`, `.crumb`, `.folders`, `.folder`, `.file`, `.picked` |
 
 ## 4. Tokens and modes
 

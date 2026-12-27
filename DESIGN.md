@@ -1,7 +1,7 @@
 # LGP7 — the design language
 
 How the interface is laid out, how the screens stack, and the visual language of the default skin.
-Component usage lives in `examples/`; the hierarchy diagrams in `docs/diagrams.md`.
+Component usage lives in `docs/examples/`; the hierarchy diagrams in `docs/diagrams.md`.
 
 ## What it is for
 
@@ -32,7 +32,7 @@ we borrow its ideas only: no code, fonts, images or icons.
 |---|---|---|
 | p.11 five principles | clean/light/open/fast, content not chrome, world-class motion, soulful | the Principles above |
 | p.63 themes | dark or light background + one accent; default dark + blue; verify contrast in both | `data-mode` follows the OS; accent `#1ba1e2` (Metro blue), danger `#e51400` (Metro red); full 10-color palette noted in tokens.css |
-| p.41 fonts | Segoe WP is the system font; do not redistribute it | Selawik (SIL OFL, Segoe-metric compatible) ships in `src/fonts/` with a system fallback |
+| p.41 fonts | Segoe WP is the system font; do not redistribute it | Selawik (SIL OFL, Segoe-metric compatible) ships in `docs/src/fonts/` with a system fallback |
 | p.195 capitalization | lowercase for page titles, list titles, list items, button commands | titles, tabs, actions and lists are all lowercase |
 | p.53–57 pages | frame + pages, Back button; big page title that does not scroll | menu/app pages stack over the content column, ← back button, fixed huge title |
 | p.165–169 panorama | full-bleed background, huge plain-text title, no title animation | the menu page: 56px lowercase title over the page background |
@@ -96,7 +96,9 @@ Dialogs, the selection menu and the toast sit above everything.
 Controls keep a small vocabulary too: a **button** is outlined inside dialogs and plain text outside
 them; a **switch** is a toggle that says its state in words ("on" / "off") beside a track; a
 **drop-down** is a `select`; a **field** is an input or textarea; a **list** is a menu's items or the
-action list.
+action list; a **tree** is the side panel's folder view — folders load as they open and changed files
+carry a letter mark (M / A / D / U, green when fully staged, a dot on folders that hold a change);
+a **folder browser** is a breadcrumb trail over a list, for pickers.
 
 ## The look: LGP7 (Metro)
 
@@ -130,7 +132,7 @@ Phone is a trademark of Microsoft Corporation.
 | Code | the chosen monospace | 13 px by default | 400 |
 
 Selawik is an open-source font (SIL OFL 1.1) metrically compatible with Segoe UI, shipped in
-`src/fonts/` unmodified. Where missing, the stack falls back to the system's interface font.
+`docs/src/fonts/` unmodified. Where missing, the stack falls back to the system's interface font.
 
 ### Colour (the tokens)
 
@@ -158,11 +160,11 @@ Diff tints are dark in dark mode and pale in light mode, so text on them keeps i
 
 ## Changing the design
 
-- The look is CSS only, in `src/css/lgp7.css`; it changes how things look, never the markup or the
+- The look is CSS only, in `docs/src/css/lgp7.css`; it changes how things look, never the markup or the
   behaviour.
-- Colours and fonts are tokens defined once per mode in `src/css/tokens.css`; rules read the tokens,
+- Colours and fonts are tokens defined once per mode in `docs/src/css/tokens.css`; rules read the tokens,
   not literal colours. The mode is `<html data-mode>`; the CSS never asks the OS itself.
-- Components are ES modules in `src/js/components/`; each owns its CSS classes in
-  `src/css/components.css`.
-- A change to a component updates `DESIGN.md`, `docs/diagrams.md` and `tests/index.html` in the same
+- Components are ES modules in `docs/src/js/components/`; each owns its CSS classes in
+  `docs/src/css/components.css`.
+- A change to a component updates `DESIGN.md`, `docs/diagrams.md` and `docs/tests/index.html` in the same
   commit.

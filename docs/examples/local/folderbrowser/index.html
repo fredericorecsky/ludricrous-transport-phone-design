@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — folder browser</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, folderBrowser, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, sleep } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'The folder browser is a picker: a breadcrumb trail over a list of folders (and files, when files: true). Stepping into a folder picks the folder; clicking a file picks the file. A late answer from a slower move is dropped, so the crumbs and the list always agree.' }));
+
+    const FS = {
+      '': { entries: [
+        { name: 'src', path: 'src', dir: true },
+        { name: 'docs', path: 'docs', dir: true },
+        { name: 'readme.md', path: 'readme.md', dir: false },
+      ] },
+      'src': { entries: [{ name: 'app.py', path: 'src/app.py', dir: false }] },
+      'docs': { entries: [] },
+    };
+
+    const status = el('p', { class: 'muted', text: 'nothing picked yet' });
+    const fb = folderBrowser(async (wt, path) => FS[path], 'demo', '', {
+      files: true,
+      onPick: (p, isFolder) => { status.textContent = isFolder ? `folder: ${p || 'demo'}` : `file: ${p}`; },
+    });
+    const [crumbs, list] = fb.element;
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'pick a file', content: el('div', {}, ...fb.element, status), grow: true },
+    ] });
+    await fb.go('');
+
+    await runTests([
+      ['the root lists folders and files under the worktree crumb', () => {
+        assert(crumbs.textContent.includes('demo'), 'root crumb');
+        assert(list.querySelectorAll('.folder').length === 2 && list.querySelectorAll('.file').length === 1, 'entries');
+      }],
+      ['stepping into a folder updates the crumbs and adds ..', async () => {
+        click(list.querySelector('.folder'));
+        await sleep(0);
+        assert(fb.current() === 'src', 'did not step in');
+        assert(crumbs.textContent.includes('src'), 'crumbs');
+        assert(list.querySelector('.folder').textContent === '..', 'no .. entry');
+      }],
+      ['clicking a file picks it', () => {
+        click(list.querySelector('.file'));
+        assert(list.querySelector('.file').classList.contains('picked'), 'picked class');
+        assert(status.textContent === 'file: src/app.py', 'status: ' + status.textContent);
+      }],
+      ['.. steps back up', async () => {
+        click(list.querySelector('.folder'));
+        await sleep(0);
+        assert(fb.current() === '', 'did not go up');
+      }],
+      ['a crumb jumps straight back to the root', async () => {
+        click([...list.querySelectorAll('.folder')].find((f) => f.textContent === 'docs/'));
+        await sleep(0);
+        assert(fb.current() === 'docs', 'did not step in');
+        click(crumbs.querySelector('.crumb'));   // 'demo'
+        await sleep(0);
+        assert(fb.current() === '', 'crumb did not jump');
+        assert(list.querySelectorAll('.folder').length === 2, 'root should list entries again');
+      }],
+    ]);
+  </script>
+</body>
+</html>

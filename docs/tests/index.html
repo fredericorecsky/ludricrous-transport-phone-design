@@ -26,7 +26,7 @@
   <p id="summary">running…</p>
   <ul id="out"></ul>
   <script type="module">
-    import { buildShell, attachMenu, openMenuAt, toast, setNotificationsOn, createTabs, createPivot, element } from '../src/js/index.js';
+    import { buildShell, attachMenu, openMenuAt, toast, setNotificationsOn, createTabs, createPivot, createTree, folderBrowser, element } from '../src/js/index.js';
 
     const results = [];
     const out = document.getElementById('out');
@@ -173,6 +173,98 @@
       assert(!tabs.has('b.md') && tabs.activeId() === 'a.md', 'close + reactivate');
       await tabs.close('a.md');
       assert(!shell.empty.hidden, 'action screen did not come back');
+      host.remove();
+    });
+
+    const TREE_FS = {
+      '': { entries: [
+        { name: 'src', path: 'src', dir: true },
+        { name: 'readme.md', path: 'readme.md', dir: false },
+        { name: '.git', path: '.git', dir: true, ignored: true },
+      ] },
+      'src': { entries: [{ name: 'app.py', path: 'src/app.py', dir: false }] },
+    };
+    const TREE_CHANGES = [
+      { code: ' M', path: 'src/app.py' },   // modified, unstaged
+      { code: 'M ', path: 'readme.md' },     // fully staged
+      { code: '??', path: '.gitignore' },    // untracked
+    ];
+    const treeLoadFolder = async (wt, path) => TREE_FS[path];
+
+    await test('tree: all view loads the root, expands folders on click, marks changes, opens files', async () => {
+      const { host } = freshShell();
+      const opened = [];
+      const box = element('div', { class: 'tree' });
+      host.append(box);
+      const foldersSeen = [];
+      const tree = createTree(box, { loadFolder: treeLoadFolder, onOpenFile: (p) => opened.push(p), onOpenDiff: () => {}, onFoldersChanged: (f) => foldersSeen.push(f) });
+      await tree.show('wt', [], TREE_CHANGES);
+      assert(box.querySelectorAll('.tree-item').length === 3, 'root should list 3 entries');
+      const readme = box.querySelector('.tree-item[title="readme.md"]');
+      assert(readme.querySelector('.mark').textContent === 'M' && readme.querySelector('.mark').classList.contains('staged'), 'staged M mark');
+      const src = box.querySelector('.tree-item[title="src"]');
+      assert(src.querySelector('.mark').textContent === '•', 'folder holding a change gets a dot');
+      assert(src.querySelector('.twisty').textContent === '▸', 'collapsed twisty');
+      click(src);
+      await sleep(0);
+      assert(box.querySelector('.tree-item[title="src/app.py"]'), 'folder did not expand');
+      assert(src.querySelector('.twisty').textContent === '▾', 'twisty did not flip');
+      assert(foldersSeen.length === 1 && foldersSeen[0].includes('src'), 'onFoldersChanged');
+      click(readme);
+      assert(opened.join() === 'readme.md', 'file click did not open the file');
+      click(src);
+      await sleep(0);
+      assert(!box.querySelector('.tree-item[title="src/app.py"]'), 'folder did not collapse');
+      host.remove();
+    });
+
+    await test('tree: changed view lists only the changes (folders open), staged marks, opens diffs', async () => {
+      const { host } = freshShell();
+      const diffs = [];
+      const opened = [];
+      const box = element('div', { class: 'tree' });
+      host.append(box);
+      const tree = createTree(box, { loadFolder: treeLoadFolder, onOpenFile: (p) => opened.push(p), onOpenDiff: (p) => diffs.push(p), onFoldersChanged: () => {} });
+      await tree.show('wt', [], TREE_CHANGES);
+      await tree.setView('changed');
+      const names = [...box.querySelectorAll('.tree-item .name')].map((n) => n.textContent);
+      assert(names.includes('readme.md') && names.includes('.gitignore') && names.includes('src') && names.includes('app.py'), 'changed view entries: ' + names);
+      assert(!names.includes('.git'), 'ignored untouched folder should not appear in the changed view');
+      const appPy = box.querySelector('.tree-item[title="src/app.py"]');
+      assert(appPy.querySelector('.mark').textContent === 'M' && !appPy.querySelector('.mark').classList.contains('staged'), 'unstaged M mark');
+      click(appPy);
+      assert(diffs.join() === 'src/app.py', 'modified file opens the diff');
+      click(box.querySelector('.tree-item[title=".gitignore"]'));
+      assert(opened.join() === '.gitignore', 'untracked file opens as a file');
+      await tree.show('wt', [], []);
+      await tree.setView('changed');
+      assert(box.textContent.includes('No changes.'), 'empty changed view');
+      host.remove();
+    });
+
+    await test('folder browser: crumbs from the worktree root, stepping in and up, picking a file', async () => {
+      const { host } = freshShell();
+      const picked = [];
+      const fb = folderBrowser(treeLoadFolder, 'wt', '', { files: true, onPick: (p, isFolder) => picked.push([p, isFolder]) });
+      host.append(...fb.element);
+      await fb.go('');
+      const [crumbs, list] = fb.element;
+      assert(crumbs.textContent.includes('wt'), 'root crumb');
+      assert(list.querySelector('.folder') && list.querySelector('.file'), 'folders and files listed');
+      click(list.querySelector('.folder'));
+      await sleep(0);
+      assert(fb.current() === 'src', 'stepped into src');
+      assert(crumbs.textContent.includes('wt') && crumbs.textContent.includes('src'), 'crumbs updated');
+      assert(list.querySelector('.folder') && list.querySelector('.folder').textContent === '..', '.. entry');
+      click(list.querySelector('.file'));
+      assert(picked[picked.length - 1][0] === 'src/app.py' && picked[picked.length - 1][1] === false, 'file picked');
+      assert(list.querySelector('.file').classList.contains('picked'), 'picked class');
+      click(list.querySelector('.folder'));  // '..'
+      await sleep(0);
+      assert(fb.current() === '', '.. went up');
+      click(crumbs.querySelector('.crumb'));  // back to 'wt'
+      await sleep(0);
+      assert(fb.current() === '', 'crumb click');
       host.remove();
     });
 

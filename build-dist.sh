@@ -6,9 +6,9 @@ cd "$(dirname "$0")"
 rm -rf dist
 mkdir -p dist/fonts dist/js
 { echo '/* LGP7 dist — built by build-dist.sh from src/css: tokens, base, layout, components, lgp7 */'
-  cat src/css/tokens.css src/css/base.css src/css/layout.css src/css/components.css src/css/lgp7.css
+  cat docs/src/css/tokens.css docs/src/css/base.css docs/src/css/layout.css docs/src/css/components.css docs/src/css/lgp7.css
 } > dist/lgp7.css
-cp src/fonts.css dist/fonts.css
-cp src/fonts/*.woff2 src/fonts/LICENSE-selawik.txt dist/fonts/
-cp -r src/js/. dist/js/
+cp docs/src/fonts.css dist/fonts.css
+cp docs/src/fonts/*.woff2 docs/src/fonts/LICENSE-selawik.txt dist/fonts/
+cp -r docs/src/js/. dist/js/
 echo "dist/: $(find dist -type f | wc -l) files, $(du -sh dist | cut -f1)"

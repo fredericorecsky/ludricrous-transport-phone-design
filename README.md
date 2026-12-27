@@ -16,48 +16,84 @@ screen, dialogs, toasts, tabs, pivots — can be reused on other projects, deskt
 ## Quick start
 
 ```html
-<link rel="stylesheet" href="src/fonts.css">
-<link rel="stylesheet" href="src/css/tokens.css">
-<link rel="stylesheet" href="src/css/base.css">
-<link rel="stylesheet" href="src/css/layout.css">
-<link rel="stylesheet" href="src/css/components.css">
-<link rel="stylesheet" href="src/css/lgp7.css">      <!-- the one design, always on -->
+<link rel="stylesheet" href="docs/src/fonts.css">
+<link rel="stylesheet" href="docs/src/css/tokens.css">
+<link rel="stylesheet" href="docs/src/css/base.css">
+<link rel="stylesheet" href="docs/src/css/layout.css">
+<link rel="stylesheet" href="docs/src/css/components.css">
+<link rel="stylesheet" href="docs/src/css/lgp7.css">      <!-- the one design, always on -->
 <script type="module">
-  import { buildShell, attachMenu, ask, toast, createTabs } from './src/js/index.js';
+  import { buildShell, attachMenu, ask, toast, createTabs } from './docs/src/js/index.js';
 </script>
 ```
 
 Mode is `<html data-mode="light|dark">` (default follows the OS unless the page fixes it). There is no
 skin switch: LGP7 is the only look.
 
+## Live demo
+
+The demo is published as GitHub Pages from the **`docs/` folder** (one-time setup: Settings → Pages →
+Source "Deploy from a branch" → branch `main` → folder `/docs`). Since the `public→main` proxy only
+ever puts release squashes on github/main, the site publishes per release; `./git.deploy` is the
+release command (squash to github/main + `v*` tag from CHANGELOG.md's first line).
+
+**https://fredericorecsky.github.io/ludricrous-transport-phone-design/** → redirects to
+[examples/](docs/examples/) — the applications and in-context component demos, each self-testing on
+load. `docs/` is self-contained: it holds `src/`, `tests/`, `vendor/` beside `examples/`, which is what
+makes the examples' relative `../src/` links resolve when `docs/` is the site root.
+
+## Embedding notes
+
+Use `docs/src/` directly, or the built `dist/` from a tagged release — both are plain ES modules + CSS, no
+build step on your side. **Pin the tag, never `main`** — via jsDelivr or raw.githubusercontent.com:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fredericorecsky/ludricrous-transport-phone-design@v0.2.1/dist/lgp7.css">
+<script type="module">
+  import { buildShell, attachMenu, ask, toast, createTabs } from
+    'https://cdn.jsdelivr.net/gh/fredericorecsky/ludricrous-transport-phone-design@v0.2.1/dist/js/index.js';
+</script>
+```
+
+One contract to know when swapping the vendored components in over your
+own: a menu entry's `page` is a content **function**, called when the item is chosen —
+`{ label, page: () => el, run }` — and the app page it returns stacks on top of the menu page. A
+boolean `page: true` flag is not read; move the opening logic into `run`. See CHANGELOG.md (v0.2.1)
+for the migration.
+
 ## Structure
 
 ```
 ├── README.md            this file
 ├── DESIGN.md            the design language: principles, tokens, type, colour, accessibility
-├── docs/
-│   ├── diagrams.md      mermaid sources: screen stack, component hierarchy, class vocabulary, tokens
-│   └── index.html       renders diagrams.md (vendored mermaid, no network)
-├── src/
-│   ├── css/  tokens.css (the LGP7 palette, dark + data-mode="light") · base · layout · components · lgp7
-│   ├── js/   dom.js + components/ (menu, modal, toast, tabs, pivot, screen) + index.js
-│   └── fonts/  Selawik (SIL OFL 1.1, licence beside the files)
-├── vendor/   mermaid (MIT) + licences — used only by docs/
-├── examples/
-│   ├── index.html       gallery: applications + in-context component examples
-│   ├── harness.js       the self-test harness every example page runs on load
-│   ├── ide/ music/ notebook/ chat/ files/   application mocks (6/6, 6/6, 6/6, 5/5, 6/6)
-│   └── local/           components in context, each with a prose note + live demo + self-tests:
-│       ├── menu/        title menu page, app page on top, toggles, right-click menu (7)
-│       ├── ludicrama/   the panorama, parodied: panning sections under a huge title (6)
-│       ├── help/        documents as an app page with a pivot — the abstraction showcase (4)
-│       ├── tabs/        open items, view cycling, closing, the action screen (5)
-│       ├── meta/        the action screen: pivot, actions, info panel (5)
-│       └── hints/       tooltips, hover descriptions, toasts (5)
-└── tests/               component behaviour suite, run in a browser:
-    ├── index.html       shell, pivot, menu page, app page, selection menu, toast, tabs — 7 tests
-    └── modal.html       dialog + dirty-tab-close — 4 tests (own page: headless browsers stall
-                         timers after a modal dialog opens)
+├── dist/                built assets (build-dist.sh) — what embedders pin from tags
+└── docs/                the GitHub Pages site (self-contained; served as the site root):
+    ├── index.html       redirects to examples/
+    ├── diagrams.md + diagrams.html   mermaid sources + render (vendored mermaid, no network)
+    ├── src/
+    │   ├── css/  tokens.css (the LGP7 palette, dark + data-mode="light") · base · layout · components · lgp7
+    │   ├── js/   dom.js + components/ (screen, menu, modal, toast, tabs, pivot, ludicrama, tree,
+    │   │         folderbrowser) + index.js
+    │   └── fonts/  Selawik (SIL OFL 1.1, licence beside the files)
+    ├── vendor/   mermaid (MIT) + licences — used only by diagrams.html
+    ├── examples/
+    │   ├── index.html       gallery: applications + in-context component examples
+    │   ├── harness.js       the self-test harness every example page runs on load
+    │   ├── ide/ music/ notebook/ chat/ files/   application mocks (6/6, 6/6, 6/6, 5/5, 6/6)
+    │   └── local/           components in context, each with a prose note + live demo + self-tests:
+    │       ├── menu/        title menu page, app page on top, toggles, right-click menu (7)
+    │       ├── ludicrama/   the panorama, parodied: panning sections under a huge title (6)
+    │       ├── help/        documents as an app page with a pivot — the abstraction showcase (4)
+    │       ├── tabs/        open items, view cycling, closing, the action screen (5)
+    │       ├── meta/        the action screen: pivot, actions, info panel (5)
+    │       ├── hints/       tooltips, hover descriptions, toasts (5)
+    │       ├── tree/        the file tree: all / changed views, expandable folders, change marks (6)
+    │       └── folderbrowser/   breadcrumbs over a folder list, for pickers (5)
+    └── tests/               component behaviour suite, run in a browser:
+        ├── index.html       shell, pivot, menu page, app page, selection menu, toast, tabs,
+        │                    tree, folder browser — 10 tests
+        └── modal.html       dialog + dirty-tab-close — 4 tests (own page: headless browsers stall
+                             timers after a modal dialog opens)
 ```
 
 Every example page is also a test: it runs its assertions on load, shows them in a panel at the bottom,
@@ -72,23 +108,23 @@ Any static server works. To check from other machines on the network, bind all i
 ```sh
 cd ludricrous-transport-phone-design
 python3 -m http.server 8080 --bind 0.0.0.0
-# then open from any machine:  http://<this-machine>:8080/examples/
-#                               http://<this-machine>:8080/tests/  and  /tests/modal.html
-#                               http://<this-machine>:8080/docs/
+# then open from any machine:  http://<this-machine>:8080/docs/  (the Pages site, self-contained)
+#                               http://<this-machine>:8080/docs/examples/  and  /docs/tests/
 ```
 
 Headless check (CI-style) — the page title carries the result:
 
 ```sh
-for p in tests/ examples/ide/ examples/music/ examples/notebook/ examples/chat/ examples/files/ \
-         examples/local/menu/ examples/local/ludicrama/ examples/local/help/ examples/local/tabs/ \
-         examples/local/meta/ examples/local/hints/; do
+for p in docs/tests/ docs/examples/ide/ docs/examples/music/ docs/examples/notebook/ docs/examples/chat/ docs/examples/files/ \
+         docs/examples/local/menu/ docs/examples/local/ludicrama/ docs/examples/local/help/ docs/examples/local/tabs/ \
+         docs/examples/local/meta/ docs/examples/local/hints/ docs/examples/local/tree/ docs/examples/local/folderbrowser/; do
   chromium --headless --no-sandbox --virtual-time-budget=20000 --dump-dom \
     "http://127.0.0.1:8080/$p" | grep -o '<title>[^<]*</title>'
 done
 chromium --headless --no-sandbox --timeout=25000 --dump-dom \
-  "http://127.0.0.1:8080/tests/modal.html" | grep -o '<title>[^<]*</title>'
-# green: TESTS 7/7 PASS · MODAL TESTS 4/4 PASS · then PASS 6/6 · 6/6 · 6/6 · 5/5 · 6/6 · 7/7 · 6/6 · 4/4 · 5/5 · 5/5 · 5/5
+  "http://127.0.0.1:8080/docs/tests/modal.html" | grep -o '<title>[^<]*</title>'
+# green: TESTS 10/10 PASS · MODAL TESTS 4/4 PASS · then PASS 6/6 · 6/6 · 6/6 · 5/5 · 6/6 · 7/7 · 6/6 ·
+#        4/4 · 5/5 · 5/5 · 5/5 · 6/6 · 5/5
 # (modal.html uses --timeout, not --virtual-time-budget: headless chromium stalls timers after a
 #  modal dialog opens, so that page asserts synchronously instead of awaiting timers)
 ```
@@ -106,12 +142,12 @@ chromium --headless --no-sandbox --timeout=25000 --dump-dom \
 - [x] Responsive: below 800px the shell stacks to one column and pages go full-screen.
 - [x] One look only: LGP7 (no skin switch).
 - [x] Static clickable mocks: applications (ide / music / notebook / chat / files) and in-context
-      component examples (menu / help / tabs / meta / hints) under `examples/`, each running its own
-      self-tests on load (65 assertions total, all green headless).
-- [x] tests green (7/7 + 4/4 headless); docs diagrams match the implementation; DESIGN.md updated in the
+      component examples (menu / ludicrama / help / tabs / meta / hints / tree / folderbrowser) under
+      `docs/examples/`, each running its own self-tests on load (72 assertions total, all green headless).
+- [x] tests green (10/10 + 4/4 headless); docs diagrams match the implementation; DESIGN.md updated in the
       same change as any component change.
 
 ## Provenance and licences
 
-Extracted from the LGP7 IDE. Selawik (SIL OFL 1.1) in `src/fonts/`, mermaid (MIT) in `vendor/` —
-licences beside each. This directory is meant to be its own git repository.
+Extracted from the LGP7 IDE. Selawik (SIL OFL 1.1) in `docs/src/fonts/`, mermaid (MIT) in
+`docs/vendor/` — licences beside each. This directory is meant to be its own git repository.
