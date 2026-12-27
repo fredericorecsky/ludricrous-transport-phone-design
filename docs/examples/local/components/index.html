@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — components</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, ask, toast, createPivot, createSwitch, createRadioGroup, createChat, renderMarkdown, codeblock, spacer, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, esc } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/components/index.html';
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'Every small component of the vocabulary, live — the reference list the examples are built from. All vanilla: shipped classes and components only, no page-local css or js.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+
+    const row = (name, demo) => el('div', { class: 'row' }, el('code', { class: 'muted', text: name }), demo);
+    // rows are separated by the spacer component (default 16px — twice the sm step); sections by a large one
+    const section = (title, ...rows) => el('section', { class: 'block' }, el('h3', { class: 'label', text: title }),
+      ...rows.flatMap(([n, d], i) => (i === 0 ? [row(n, d)] : [spacer(), row(n, d)])));
+
+    // --- demos
+    let switchState = false;
+    const sw = createSwitch({ label: 'notifications', onChange: (on) => { switchState = on; } });
+    let radioValue = null;
+    const radio = createRadioGroup({
+      name: 'filesview',
+      options: [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }],
+      value: 'all',
+      onChange: (v) => { radioValue = v; },
+    });
+    const pivotBox = el('div', { class: 'pivot' });
+    const pivot = createPivot(pivotBox, [{ value: 'one', label: 'one' }, { value: 'two', label: 'two' }], () => {});
+    const chat = createChat({
+      me: 'you',
+      messages: [['ada', 'hey **you**'], { who: 'you', text: 'hi ![dot](https://example.com/d.png)', when: 'now' }],
+    });
+    const toastBtn = el('button', { type: 'button', text: 'fire a toast', 'data-demo': 'toast' });
+    toastBtn.addEventListener('click', () => toast('demo', 'a toast (mock)'));
+    const dialogBtn = el('button', { type: 'button', text: 'open a dialog', 'data-demo': 'dialog' });
+    dialogBtn.addEventListener('click', () => ask('Really?', [{ label: 'Cancel', value: 'cancel' }, { label: 'OK', value: 'ok', primary: true }]));
+
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about, grow: true },
+    ] });
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'about this example', description: 'The whole component vocabulary on one page.', page: () => el('div', { class: 'page' },
+        el('h2', { class: 'label', text: 'about' }),
+        el('p', { class: 'muted', text: 'Every example is composed from these components — nothing else.' })) },
+    ]);
+
+    const sections = [
+      section('type and text',
+        ['.label title', el('h2', { class: 'label', text: 'a title' })],
+        ['text / .muted', el('p', {}, 'a line of text ', el('span', { class: 'muted', text: 'with a muted part' }))],
+        ['code', el('p', {}, 'inline ', el('code', { text: 'code' }), ' in text')],
+        ['.spacer', el('div', {}, el('span', { text: 'above' }), spacer(), el('span', { text: 'below' }))]),
+      section('controls',
+        ['button', el('button', { type: 'button', text: 'a text button' })],
+        ['button.small', el('button', { type: 'button', class: 'small', text: 'small' })],
+        ['.field input', el('input', { class: 'field', type: 'text', placeholder: 'a field' })],
+        ['.field textarea', el('textarea', { class: 'field', rows: '2', placeholder: 'a textarea' })],
+        ['select', el('select', {}, el('option', { text: 'drop-down one' }), el('option', { text: 'drop-down two' }))],
+        ['.switch', sw.el],
+        ['.radio-group', radio.el],
+        ['.list', el('ul', { class: 'list' }, el('li', { text: 'first' }), el('li', { text: 'second' }), el('li', { text: 'third' }))],
+        ['.pivot', pivotBox]),
+      section('content',
+        ['.mark', el('div', { class: 'row' }, el('span', { text: 'DESIGN.md' }), el('span', { class: 'mark mark-M', text: 'M' }))],
+        ['.codeblock', codeblock('git status\n# mock output')],
+        ['.md (renderMarkdown)', renderMarkdown('**bold** and a [link](https://frederico.me)')],
+        ['.chat', chat.el]),
+      section('feedback',
+        ['.toast', toastBtn],
+        ['dialog (ask)', dialogBtn],
+        ['.menu-page', el('p', { class: 'muted', text: 'open the "about" title on the left' })])];
+    shell.main.replaceChildren(el('div', { class: 'block grow' },
+      ...sections.flatMap((s, i) => (i === 0 ? [s] : [spacer('lg'), s]))));
+
+    await runTests([
+      ['every section title opens a menu', () => {
+        for (const s of shell.sideSections) {
+          click(s.title);
+          assert(document.querySelector('.menu-page'), 'no menu on "' + s.title.textContent.trim() + '"');
+          esc();
+        }
+      }],
+      ['all vocabulary demos are present', () => {
+        for (const sel of ['.label', 'select', '.switch', '.radio-group', '.list', '.pivot', '.mark', '.codeblock', '.md', '.chat']) {
+          assert(document.querySelector(sel), 'missing demo: ' + sel);
+        }
+      }],
+      ['the switch flips and says so in words', () => {
+        click(sw.el);
+        assert(sw.checked() === true && switchState === true, 'switch did not flip');
+        assert(sw.el.querySelector('.switch-text').textContent === 'on', 'word not updated');
+        click(sw.el);
+        assert(sw.checked() === false, 'did not flip back');
+      }],
+      ['the radio group picks one', () => {
+        click(radio.radios.get('changed'));
+        assert(radio.value() === 'changed' && radioValue === 'changed', 'radio: ' + radio.value());
+        assert(radio.radios.get('all').checked === false, 'old still checked');
+      }],
+      ['the pivot marks the current choice', () => {
+        click(pivot.spans.get('two'));
+        assert(pivot.value() === 'two' && pivot.spans.get('two').classList.contains('current'), 'pivot');
+      }],
+      ['the codeblock carries its copy button and code', () => {
+        const cb = document.querySelector('.codeblock');
+        assert(cb.querySelector('button.copy') && cb.querySelector('pre').textContent.includes('git status'), 'codeblock');
+      }],
+      ['spacers separate the rows (16px, twice the sm step) and sections (40px lg), sized by the token steps', () => {
+        const spacers = document.querySelectorAll('.spacer');
+        assert(spacers.length >= 10, 'spacer count: ' + spacers.length);
+        const firstSection = shell.main.querySelector('section.block');
+        const gap = firstSection.children[2];   // h3, first row, then the spacer before the second row
+        assert(gap.classList.contains('spacer') && !gap.classList.contains('sm') && getComputedStyle(gap).height === '16px',
+          'row gap: ' + gap.className + ' ' + getComputedStyle(gap).height);
+        const lg = document.querySelector('.spacer.lg');
+        assert(lg && getComputedStyle(lg).height === '40px', 'lg spacer height');
+      }],
+      ['the mini chat shows the square tail on my bubble and markdown in hers', () => {
+        const mine = chat.list.querySelector('.msg.mine .bubble');
+        const tail = getComputedStyle(mine, '::after');
+        assert(tail.content === '""' && tail.backgroundColor === 'rgb(27, 161, 226)' && tail.transform.includes('matrix'), 'square tail');
+        assert(getComputedStyle(mine).backgroundColor === 'rgb(27, 161, 226)', 'accent bubble');
+        assert(chat.list.querySelector('.msg:not(.mine) strong').textContent === 'you', 'markdown');
+        assert(chat.list.querySelector('.msg.mine img'), 'image from link');
+      }],
+    ]);
+  </script>
+</body>
+</html>

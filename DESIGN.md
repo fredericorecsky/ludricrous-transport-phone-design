@@ -94,11 +94,20 @@ The menu page itself has a back button (←) and closes on Escape — a click ou
 Dialogs, the selection menu and the toast sit above everything.
 
 Controls keep a small vocabulary too: a **button** is outlined inside dialogs and plain text outside
-them; a **switch** is a toggle that says its state in words ("on" / "off") beside a track; a
-**drop-down** is a `select`; a **field** is an input or textarea; a **list** is a menu's items or the
-action list; a **tree** is the side panel's folder view — folders load as they open and changed files
-carry a letter mark (M / A / D / U, green when fully staged, a dot on folders that hold a change);
-a **folder browser** is a breadcrumb trail over a list, for pickers.
+them; a **switch** is a toggle that says its state in words ("on" / "off") beside a track; a **radio
+group** is a fieldset of native radios with square accent-filled marks; a **drop-down** is a `select`;
+a **field** is an input or textarea; a **list** is a menu's items or the action list; a **tree** is the
+side panel's folder view — folders load as they open and changed files carry a letter mark (M / A / D /
+U, green when fully staged, a dot on folders that hold a change); a **folder browser** is a breadcrumb
+trail over a list, for pickers; a **codeblock** is a `pre` with a copy button (`div.codeblock >
+button.copy + pre`); **markdown** (`.md`, `renderMarkdown`) renders chat/AI text — headings, lists, bold,
+italic, code, links, images from links — safely, text only ever as text nodes; a **chat** is a messaging
+window — square bubbles with a small caret (theirs "<" on the left edge, yours ">" on the right), your own
+messages right on the accent and the others' left on the surface, message text rendered as markdown by
+default (override with `render`), plus a composer (field + send). Each bubble carries a square tail drawn
+in CSS (a 45°-rotated square in the bubble's colour — pointing down at the bottom-right of yours, up at
+the top-left of theirs). Chat is the one surface allowed to
+rest on the accent colour, exactly as the original WP7 messaging app did.
 
 ## The look: LGP7 (Metro)
 

@@ -10,12 +10,6 @@
   <link rel="stylesheet" href="../../../src/css/layout.css">
   <link rel="stylesheet" href="../../../src/css/components.css">
   <link rel="stylesheet" href="../../../src/css/lgp7.css">
-  <style>
-    .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 8px; }
-    .tile { aspect-ratio: 1; border: 2px solid var(--line); display: flex; align-items: flex-end; padding: 8px; font-size: 13px; cursor: pointer; }
-    .tile:hover { border-color: var(--accent); color: var(--accent); }
-    .big { font-size: 40px; font-weight: 200; text-transform: lowercase; margin: 0; }
-  </style>
 </head>
 <body class="shell">
   <script type="module">
@@ -24,9 +18,13 @@
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/ludicrama/index.html';
+
     const about = el('div', {},
       el('p', { class: 'muted', text: 'The ludicrama is a long horizontal canvas of sections that pans under a huge fixed title — a parody of the phone panorama. Pan by dragging, flicking, the arrow keys, or clicking a section peeking in from the side; sections snap to center.' }),
-      el('p', { class: 'muted', text: 'The title is plain text, not actionable, and drifts slower than the strip (parallax). Sections hold same-type content; never nest a ludicrama in one.' }));
+      el('p', { class: 'muted', text: 'The title is plain text, not actionable, and drifts slower than the strip (parallax). Sections hold same-type content; never nest a ludicrama in one.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const nav = el('ul', { class: 'list' },
       el('li', { 'data-go': '0', text: 'today' }), el('li', { 'data-go': '1', text: 'people' }), el('li', { 'data-go': '2', text: 'photos' }));
@@ -41,15 +39,15 @@
       onChange: (i) => { seen.push(i); toast('ludicrama', 'section ' + i); },
       sections: [
         { title: 'today', content: el('div', {},
-          el('p', { class: 'big', text: 'tuesday' }),
+          el('p', { class: 'label', text: 'tuesday' }),
           el('p', { class: 'muted', text: '3 things planned, 1 done. the ludicrama does not judge.' }),
-          el('div', { class: 'tile-grid' }, ...['standup', 'review', 'ship 0.8'].map((t) => el('div', { class: 'tile', text: t })))) },
+          el('ul', { class: 'list' }, ...['standup', 'review', 'ship 0.8'].map((t) => el('li', { text: t })))) },
         { title: 'people', content: el('div', {},
-          el('p', { class: 'big', text: 'ada, bob, you' }),
+          el('p', { class: 'label', text: 'ada, bob, you' }),
           el('ul', { class: 'list' }, el('li', { text: 'ada — online' }), el('li', { text: 'bob — in a meeting' }), el('li', { text: 'you — life maximizer' }))) },
         { title: 'photos', content: el('div', {},
-          el('p', { class: 'big', text: 'lisbon 2024' }),
-          el('div', { class: 'tile-grid' }, ...['trains', 'studio', 'coast'].map((t) => el('div', { class: 'tile', text: t })))) },
+          el('p', { class: 'label', text: 'lisbon 2024' }),
+          el('ul', { class: 'list' }, ...['trains', 'studio', 'coast'].map((t) => el('li', { text: t })))) },
       ],
     });
 

@@ -13,49 +13,36 @@
 </head>
 <body class="shell">
   <script type="module">
-    import { buildShell, attachMenu, openMenuAt, ask, toast, createTabs, createPivot, element as el } from '../../src/js/index.js';
-    import { runTests, assert, click, esc } from '../harness.js';
+    import { buildShell, attachMenu, openMenuAt, ask, toast, createTabs, createPivot, createTree, element as el } from '../../src/js/index.js';
+    import { runTests, assert, click, esc, sleep } from '../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
-    // --- side: worktree picker + files (title opens its menu), the file list with git marks
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/ide/index.html';
+
+    // --- side: worktree picker + the file tree (the real component, with git marks)
     const worktreeSel = el('select', { 'aria-label': 'Worktree' },
       el('option', { text: 'git.frederico.me/editor' }), el('option', { text: 'git.frederico.me/ludricrous-transport-phone-design' }));
     worktreeSel.addEventListener('change', () => toast('worktree', worktreeSel.value));
 
-    const files = [
-      { name: 'editor/api.py', mark: 'M' },
-      { name: 'editor/server.py', mark: '' },
-      { name: 'static/app.css', mark: 'M' },
-      { name: 'DESIGN.md', mark: 'A' },
-      { name: 'README.md', mark: '' },
+    const FS = { '': { entries: [
+      { name: 'editor/api.py', path: 'editor/api.py', dir: false },
+      { name: 'editor/server.py', path: 'editor/server.py', dir: false },
+      { name: 'static/app.css', path: 'static/app.css', dir: false },
+      { name: 'DESIGN.md', path: 'DESIGN.md', dir: false },
+      { name: 'README.md', path: 'README.md', dir: false },
+    ] } };
+    const CHANGES = [
+      { code: ' M', path: 'editor/api.py' },
+      { code: ' M', path: 'static/app.css' },
+      { code: 'A ', path: 'DESIGN.md' },
     ];
-    const tree = el('ul', { class: 'list' });
-    for (const f of files) {
-      tree.append(el('li', { 'data-name': f.name },
-        el('span', { class: 'mark' + (f.mark ? ' mark-' + f.mark : ''), text: f.mark, style: 'margin-left:0' }),
-        el('span', { text: f.name, style: 'margin-left:6px' })));
-    }
-
+    const treeBox = el('div', { class: 'tree' });
     const shell = buildShell(document.body, { sideSections: [
       { title: 'worktree', content: worktreeSel },
-      { title: 'files', content: tree, grow: true },
+      { title: 'files', content: treeBox, grow: true },
     ] });
-
-    // --- files title menu: the files-view pivot + refresh
-    let view = 'changed';
-    const pivot = { value: () => view };
-    attachMenu(shell.sideSections[1].title, () => [
-      { label: 'all files', checked: view === 'all', description: 'Every file of the worktree.', run: () => setView('all') },
-      { label: 'changed only', checked: view === 'changed', description: 'Only what git sees changed.', run: () => setView('changed') },
-      '-',
-      { label: 'refresh', description: 'Ask git again.', run: () => toast('files', 'refreshed') },
-    ]);
-    function setView(v) { view = v; pivotSel.select(v); toast('files view', v); }
-    attachMenu(shell.sideSections[0].title, () => [
-      { label: 'refresh', description: 'Ask git again for this worktree\'s state.', run: () => toast('worktree', 'refreshed (mock)') },
-      { label: 'open in files', description: 'Show this worktree in the files app (mock).', run: () => toast('worktree', 'files (mock)') },
-    ]);
 
     // --- tabs: app.py (file→info), the diff of util.py (diff→edit→blame)
     const tabs = createTabs(shell.tabs, shell.views, shell.empty);
@@ -63,21 +50,39 @@
     function openTab(name, kind) {
       if (tabs.has(name)) { tabs.activate(name); return; }
       const state = { i: 0 };
-      const viewEl = el('div', { class: 'view' }, el('pre', { style: 'margin:auto;padding:24px;font-family:var(--mono)', text: `${name} — ${kind}` }));
+      const viewEl = el('div', { class: 'view' }, el('div', { class: 'doc' }, el('pre', { text: `${name} — ${kind}` })));
       tabs.add({ id: name, title: name, kindLabel: kind, element: viewEl,
         cycle: async () => { state.i = (state.i + 1) % kinds[kind].length; return kinds[kind][state.i]; } });
     }
+    const tree = createTree(treeBox, {
+      loadFolder: async (wt, path) => FS[path],
+      onOpenFile: (p) => openTab(p, 'file'),
+      onOpenDiff: (p) => openTab('diff ' + p, 'diff'),
+      onFoldersChanged: () => {},
+    });
+
+    // --- files title menu: the files-view pivot + refresh
+    let view = 'changed';
+    attachMenu(shell.sideSections[1].title, () => [
+      { label: 'all files', checked: view === 'all', description: 'Every file of the worktree.', run: () => setView('all') },
+      { label: 'changed only', checked: view === 'changed', description: 'Only what git sees changed.', run: () => setView('changed') },
+      '-',
+      { label: 'refresh', description: 'Ask git again.', run: async () => { await tree.show('editor', [], CHANGES); toast('files', 'refreshed') } },
+    ]);
+    function setView(v) { view = v; tree.setView(v); pivotSel.select(v); toast('files view', v); }
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'refresh', description: 'Ask git again for this worktree\'s state.', run: () => toast('worktree', 'refreshed (mock)') },
+      { label: 'open in files', description: 'Show this worktree in the files app (mock).', run: () => toast('worktree', 'files (mock)') },
+      { label: 'source code', description: 'This page on github (the repo, not the rendered demo).', run: () => window.open(SRC, '_blank', 'noopener') },
+    ]);
+
     openTab('editor/api.py', 'file');
     openTab('diff util.py', 'diff');
 
-    // clicking a file in the tree opens its tab
-    tree.addEventListener('click', (e) => {
-      const li = e.target.closest('li[data-name]');
-      if (li) openTab(li.dataset.name, 'file');
-    });
-
     // --- action screen
-    const pivotSel = createPivot(shell.pivot, [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }], (v) => { view = v; });
+    const pivotSel = createPivot(shell.pivot, [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }], (v) => { view = v; tree.setView(v); });
+    await tree.show('editor', [], CHANGES);
+    await tree.setView('changed');
     pivotSel.select('changed');
     const delBtn = el('button', { type: 'button', text: 'delete…' });
     delBtn.addEventListener('click', async () => {
@@ -109,7 +114,7 @@
         }
       }],
       ['clicking a file in the tree opens its tab', () => {
-        click(tree.querySelector('li[data-name="DESIGN.md"]'));
+        click(treeBox.querySelector('.tree-item[title="DESIGN.md"]'));
         assert(tabs.has('DESIGN.md') && tabs.activeId() === 'DESIGN.md', 'tab not opened/activated');
       }],
       ['active tab click cycles the view label', async () => {

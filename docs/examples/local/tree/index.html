@@ -18,9 +18,13 @@
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/tree/index.html';
+
     const about = el('div', {},
       el('p', { class: 'muted', text: 'The tree is the side panel’s file view. Folders load as they open and are remembered; a click on a file opens it. The pivot switches between all files and the changed ones: in the changed view every folder is open, a modified file opens its diff, and a deleted file is struck through.' }),
-      el('p', { class: 'muted', text: 'State is visible without words: a letter mark on a file says what changed (M modified, A added, D deleted, U untracked), a dot on a folder says it holds a change, and green means fully staged.' }));
+      el('p', { class: 'muted', text: 'State is visible without words: a letter mark on a file says what changed (M modified, A added, D deleted, U untracked), a dot on a folder says it holds a change, and green means fully staged.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const FS = {
       '': { entries: [

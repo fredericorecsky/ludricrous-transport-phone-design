@@ -18,17 +18,21 @@
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/hints/index.html';
+
     const about = el('div', {},
       el('p', { class: 'muted', text: 'Things explain themselves three ways: a native tooltip (the title attribute) on controls, a hover/focus description beside a menu\'s list, and a toast across the top when something happens that may not be in view — in the page\'s colours inverted, so it stands out without a new colour.' }),
-      el('p', { class: 'muted', text: 'Colour is never the only signal: states are also words ("on"/"off", [ok]/[fail]).' }));
+      el('p', { class: 'muted', text: 'Colour is never the only signal: states are also words ("on"/"off", [ok]/[fail]).' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
-    const buttons = el('div', { class: 'actions', style: 'align-items:flex-start' },
+    const buttons = el('div', { class: 'actions' },
       el('button', { type: 'button', text: 'save', title: 'Save the current file (Ctrl+S)', 'data-act': 'save' }),
       el('button', { type: 'button', text: 'share', title: 'Copy a share link', 'data-act': 'share' }),
       el('button', { type: 'button', text: 'delete…', title: 'Ask first — irreversible', 'data-act': 'delete' }));
     const shell = buildShell(document.body, { sideSections: [
       { title: 'about', content: about },
-      { title: 'actions', content: buttons, grow: true },
+      { title: 'actions', content: el('div', { class: 'actions' }, buttons), grow: true },
     ] });
     attachMenu(shell.sideSections[0].title, () => [
       { label: 'about this example', description: 'How things explain themselves, on a page.', page: () => el('div', { class: 'page' },
@@ -39,7 +43,8 @@
       { label: 'with tooltip', description: 'This item describes itself when hovered — no separate documentation needed.', run: () => toast('menu', 'hover me') },
       { label: 'quiet one', description: 'Nothing dramatic here.', run: () => {} },
     ]);
-    shell.main.append(el('p', { class: 'muted', style: 'margin:auto', text: 'hover the actions on the left — native tooltips; open the "actions" title for the hover description; every action says what it did in a toast.' }));
+    shell.main.replaceChildren(el('div', { class: 'page' },
+      el('p', { class: 'muted', text: 'hover the actions on the left — native tooltips; open the "actions" title for the hover description; every action says what it did in a toast.' })));
 
     buttons.addEventListener('click', (e) => {
       const act = e.target.closest('button[data-act]')?.dataset.act;

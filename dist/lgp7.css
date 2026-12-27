@@ -62,6 +62,11 @@ a { color: var(--accent); text-decoration: none; }
 /* Small utilities shared by every component. */
 .muted { color: var(--muted); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.current { color: var(--accent); font-weight: 600; }
+/* Spacer: an empty block that adds vertical rhythm between components; sizes are the token space steps. */
+.spacer { height: var(--space-3); flex: none; }
+.spacer.sm { height: var(--space-2); }
+.spacer.lg { height: var(--space-5); }
 /* The shell: a side panel on the left, the main column on the right; stacked on a narrow screen. */
 body.shell {
   display: grid;
@@ -81,8 +86,8 @@ body.shell {
   .main { height: auto; min-height: 55vh; }
 }
 /* Components — structural rules reading only the tokens; lgp7.css gives them the look.
-   Vocabulary: button, switch, drop-down, field, list, pivot, tab bar, view, action screen,
-   menu page, app page, dialog, selection menu, toast. See DESIGN.md. */
+   Vocabulary: button, switch, radio group, drop-down, field, list, pivot, tab bar, view, action screen,
+   menu page, app page, dialog, selection menu, toast, chat, codeblock, markdown (.md). See DESIGN.md. */
 
 /* Controls */
 button, select { font: inherit; color: inherit; }
@@ -300,6 +305,58 @@ select {
 .folders .folder, .folders .file { cursor: pointer; }
 .folders .folder:hover, .folders .folder:focus-visible, .folders .file:hover, .folders .file:focus-visible { color: var(--accent); outline: none; }
 .folders .picked { background: var(--lgp-surface); box-shadow: inset 2px 0 0 var(--accent); }
+
+/* Chat (components/chat.js): the WP7 messaging window — square bubbles, mine right on the accent,
+   theirs left on the surface, with a composer below. The one place a surface rests on the accent:
+   the original messaging app did exactly this, so chat follows it. */
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-messages { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--space-4); display: flex; flex-direction: column; gap: 14px; }
+.chat .msg { display: flex; flex-direction: column; max-width: 80%; }
+.chat .msg.mine { align-self: flex-end; align-items: flex-end; }
+.chat .who { color: var(--accent); font-size: 13px; font-weight: 600; }
+.chat .when { color: var(--muted); font-size: 11px; margin-left: 8px; font-family: var(--mono); }
+.chat .bubble { position: relative; background: var(--lgp-surface); padding: 8px 12px; margin-top: 2px; }
+.chat .msg.mine .bubble { background: var(--accent); color: #fff; }
+/* the tail: a small square rotated 45° (still square — radius is 0 everywhere), same colour as the
+   bubble — pointing down at the bottom-right of yours, up at the top-left of theirs */
+.chat .msg.mine .bubble::after {
+  content: ""; position: absolute; right: 14px; bottom: -4px; width: 10px; height: 10px;
+  background: var(--accent); transform: rotate(45deg);
+}
+.chat .msg:not(.mine) .bubble::before {
+  content: ""; position: absolute; left: 14px; top: -4px; width: 10px; height: 10px;
+  background: var(--lgp-surface); transform: rotate(45deg);
+}
+.chat .text { font-size: 15px; }
+.chat-composer { display: flex; gap: 8px; padding: var(--space-2) var(--space-4) var(--space-4); }
+.chat-composer input { flex: 1; }
+
+/* Markdown inside a chat bubble (components/markdown.js renders .md; images from links included) */
+.chat .md p { margin: 0 0 6px; }
+.chat .md p:last-child { margin-bottom: 0; }
+.chat .md ul { margin: 0 0 6px; padding-left: 18px; }
+.chat .md h1, .chat .md h2, .chat .md h3 { margin: 0 0 6px; font-weight: 600; text-transform: lowercase; }
+.chat .md h1 { font-size: 19px; } .chat .md h2 { font-size: 17px; } .chat .md h3 { font-size: 15px; }
+.chat .md code { font-family: var(--mono); font-size: 0.92em; background: var(--lgp-surface); padding: 0 4px; }
+.chat .msg.mine .md code { background: rgb(0 0 0 / 25%); }
+.chat .md a { text-decoration: underline; }
+.chat .md img { display: block; max-width: 100%; margin: 4px 0; }
+
+/* Codeblock (components/codeblock.js): pre with a copy button top right — the editor's Markdown pages
+   use the same markup contract: div.codeblock > button.copy + pre. */
+.codeblock { position: relative; margin: 6px 0; }
+.codeblock pre { margin: 0; padding: 8px 10px; padding-right: 4.5em; background: var(--lgp-surface); font: 12px/1.5 var(--mono); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.codeblock > .copy { position: absolute; top: 4px; right: 4px; font-size: var(--text-xs); }
+.copy-fallback { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
+
+/* Radio group (components/radio.js): native radios, square marks, the checked one accent-filled */
+.radio-group { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.radio { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--text-sm); }
+.radio input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.radio-mark { width: 16px; height: 16px; flex: none; border: 2px solid var(--fg); position: relative; }
+.radio input:checked + .radio-mark::after { content: ""; position: absolute; inset: 2px; background: var(--accent); }
+.radio input:focus-visible + .radio-mark { outline: var(--focus); outline-offset: 1px; }
+.radio:hover .radio-mark { border-color: var(--accent); }
 /* The LGP7 look (Metro) — the one design, always on. Tokens live in tokens.css (dark by default,
    <html data-mode="light"> for white). Square corners, no shadows, no gradients: typography carries
    the hierarchy, one accent (#1ba1e2) used only for attention. This file only restyles components;

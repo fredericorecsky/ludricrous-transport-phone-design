@@ -18,9 +18,13 @@
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/menu/index.html';
+
     const about = el('div', {},
       el('p', { class: 'muted', text: 'A menu is a section title that opens as a page over the content column: huge thin name, items in large type, and the item under the pointer described beside the list.' }),
-      el('p', { class: 'muted', text: 'Rules: the back button (←) or Escape closes it — a click outside leaves it open. An app page stacks on top and closes on back, outside click or Escape. A right-click opens a small menu at the pointer, which closes on outside click.' }));
+      el('p', { class: 'muted', text: 'Rules: the back button (←) or Escape closes it — a click outside leaves it open. An app page stacks on top and closes on back, outside click or Escape. A right-click opens a small menu at the pointer, which closes on outside click.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const albums = el('ul', { class: 'list' }, el('li', { text: 'lisbon 2024' }), el('li', { text: 'trains' }), el('li', { text: 'studio' }));
     const shell = buildShell(document.body, { sideSections: [
@@ -55,7 +59,8 @@
         { label: 'delete', run: () => toast('delete', 'asked first (mock)') },
       ]);
     });
-    shell.main.append(el('p', { class: 'muted', style: 'margin:auto', text: 'right-click anywhere here — albums on the left, the menu on the "photos" title.' }));
+    shell.main.replaceChildren(el('div', { class: 'page' },
+      el('p', { class: 'muted', text: 'right-click anywhere here — albums on the left, the menu on the "photos" title.' })));
 
     await runTests([
       ['every section title opens a menu', () => {

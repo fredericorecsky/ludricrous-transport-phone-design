@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — chat</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="shell">
+  <script type="module">
+    import { buildShell, attachMenu, toast, createChat, renderMarkdown, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, esc } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/chat/index.html';
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'createChat(options) is the messaging window as Windows Phone 7 had it: square bubbles, your own messages right on the accent colour, the others\' left on the surface, and a composer (field + send) below.' }),
+      el('p', { class: 'muted', text: 'It ships with the framework, so an app gets it either as an external asset — dist/lgp7.css + dist/js/index.js pinned at a release tag, bulma-style — or vendored into the project the way the LGP7 IDE does with vendor-lgp7.sh.' }),
+      el('p', { class: 'muted', text: 'API: messages are [who, text] pairs or { who, text, when }; `me` marks your sender. onSend(text) fires on the send button or Enter — append it yourself with chat.add(me, text), or answer asynchronously and add the reply when it lands. Returns { el, list, input, sendButton, add, set, send, focus }.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+
+    const replyBtn = el('button', { type: 'button', text: 'answer as ada (mock)', 'data-act': 'reply' });
+    const shell = buildShell(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'mock', content: el('div', { class: 'actions' }, replyBtn), grow: true },
+    ] });
+    attachMenu(shell.sideSections[0].title, () => [
+      { label: 'about this example', description: 'The chat component in context, on a page.', page: () => el('div', { class: 'page' },
+        el('h2', { class: 'label', text: 'about' }),
+        el('p', { class: 'muted', text: 'Square bubbles, yours right on the accent, theirs left on the surface — the WP7 messaging look, as a reusable component in dist/.' })) },
+    ]);
+    attachMenu(shell.sideSections[1].title, () => [
+      { label: 'clear the log (mock)', description: 'chat.set([]) empties the window.', run: () => chat.set([]) },
+    ]);
+
+    const chat = createChat({
+      me: 'you',
+      placeholder: 'message ada (mock)',
+      messages: [
+        { who: 'ada', text: 'did you see the new ludicrama?', when: '09:41' },
+        { who: 'you', text: 'yes — clicking a peeking section pans to it', when: '09:42' },
+        ['ada', 'and the chat?'],
+        { who: 'ada', text: 'here is the **render**: ![shot](https://example.com/shot.png) and see https://frederico.me\n- markdown in bubbles\n- images from links', when: '09:43' },
+      ],
+      onSend: (text) => {
+        chat.add('you', text, 'now (mock)');
+        toast('sent', 'to ada (mock)');
+      },
+    });
+    shell.main.append(chat.el);
+    const messages = chat.list, input = chat.input, sendBtn = chat.sendButton;
+
+    replyBtn.addEventListener('click', () => chat.add('ada', 'got it (mock)', 'now (mock)'));
+
+    await runTests([
+      ['every section title opens a menu', () => {
+        for (const s of shell.sideSections) {
+          click(s.title);
+          assert(document.querySelector('.menu-page'), 'no menu on "' + s.title.textContent.trim() + '"');
+          esc();
+        }
+      }],
+      ['renders the given messages: mine right on the accent bubble, theirs left on the surface', () => {
+        assert(messages.querySelectorAll('.msg').length === 4, 'message count');
+        const mine = messages.querySelector('.msg.mine');
+        const mineBubble = mine.querySelector('.bubble');
+        assert(getComputedStyle(mine).alignSelf === 'flex-end', 'own message not right-aligned');
+        assert(getComputedStyle(mineBubble).backgroundColor === 'rgb(27, 161, 226)', 'own bubble not on the accent');
+        assert(getComputedStyle(mineBubble).borderRadius === '0px', 'bubble not square');
+        const theirs = messages.querySelector('.msg:not(.mine) .bubble');
+        assert(getComputedStyle(theirs).backgroundColor === 'rgb(31, 31, 31)', 'other bubble not on the surface');
+        assert(messages.querySelector('.msg:not(.mine) .when').textContent === '09:41', 'when not rendered');
+      }],
+      ['send button fires onSend with the text, appends it as mine and clears the input', () => {
+        input.value = 'hello ada';
+        click(sendBtn);
+        const last = messages.querySelector('.msg:last-child');
+        assert(last.classList.contains('mine') && last.querySelector('.text').textContent === 'hello ada', 'not appended as mine');
+        assert(input.value === '', 'input not cleared');
+      }],
+      ['Enter in the composer sends too', () => {
+        input.value = 'via enter';
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        assert(messages.querySelector('.msg:last-child .text').textContent === 'via enter', 'enter did not send');
+      }],
+      ['empty text does not send', () => {
+        const n = messages.querySelectorAll('.msg').length;
+        input.value = '   ';
+        click(sendBtn);
+        assert(messages.querySelectorAll('.msg').length === n, 'empty message sent');
+      }],
+      ['add() appends and scrolls to the bottom', () => {
+        chat.add('ada', 'one more (mock)', 'now (mock)');
+        assert(messages.lastElementChild.querySelector('.text').textContent === 'one more (mock)', 'not appended');
+        assert(messages.scrollTop === messages.scrollHeight - messages.clientHeight || messages.scrollHeight <= messages.clientHeight, 'not scrolled down');
+      }],
+      ['message text renders as markdown: bold, link, image from URL, list', () => {
+        const md = [...messages.querySelectorAll('.msg:not(.mine) .md')].find((n) => n.querySelector('img'));
+        assert(md, 'no .md with an image rendered');
+        assert(md.querySelector('strong') && md.querySelector('strong').textContent === 'render', 'bold');
+        assert(md.querySelector('a[href="https://frederico.me"]'), 'link');
+        assert(md.querySelector('img[src="https://example.com/shot.png"]'), 'image from link');
+        assert(md.querySelectorAll('li').length === 2, 'list');
+      }],
+      ['tails: a CSS-drawn square (rotated 45deg) — down at the bottom-right of mine, up at the top-left of theirs', () => {
+        const mineTail = getComputedStyle(messages.querySelector('.msg.mine .bubble'), '::after');
+        const theirsTail = getComputedStyle(messages.querySelector('.msg:not(.mine) .bubble'), '::before');
+        assert(mineTail.content === '""' && mineTail.backgroundColor === 'rgb(27, 161, 226)', 'mine tail not an accent square: ' + mineTail.backgroundColor);
+        assert(mineTail.transform.includes('matrix') && mineTail.bottom === '-4px' && mineTail.right === '14px', 'mine tail not pointing down on the right: ' + mineTail.transform + ' ' + mineTail.bottom + ' ' + mineTail.right);
+        assert(theirsTail.content === '""' && theirsTail.backgroundColor === 'rgb(31, 31, 31)', 'theirs tail not a surface square');
+        assert(theirsTail.top === '-4px' && theirsTail.left === '14px', 'theirs tail not pointing up on the left: ' + theirsTail.top + ' ' + theirsTail.left);
+      }],
+      ['render option replaces the markdown renderer (plain text stays literal)', () => {
+        const plain = createChat({ me: 'you', messages: [['ada', '**not bold**']], render: (t) => t });
+        assert(plain.list.querySelector('.text').textContent === '**not bold**', 'not literal');
+        assert(!plain.list.querySelector('strong'), 'should not render markdown');
+        const md = renderMarkdown('**b**');
+        assert(md.querySelector('strong'), 'renderMarkdown export works');
+      }],
+    ]);
+  </script>
+</body>
+</html>

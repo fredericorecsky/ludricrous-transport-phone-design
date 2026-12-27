@@ -30,6 +30,26 @@ export function closePage() {
   return true;
 }
 
+// A switch (toggle) on its own — the same control a menu's toggle entries use: state in words ("on"/"off")
+// beside a square track; on, the accent fills the track. createSwitch({ checked, label, onChange }).
+export function createSwitch({ checked = false, label = '', onChange } = {}) {
+  const text = element('span', { class: 'switch-text', text: checked ? 'on' : 'off' });
+  const button = element('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(checked) },
+    text,
+    element('span', { class: 'switch-track', 'aria-hidden': 'true' }, element('span', { class: 'switch-thumb' })),
+    label ? element('span', { class: 'switch-label', text: label }) : null);
+  const set = (on) => {
+    button.setAttribute('aria-checked', String(on));
+    text.textContent = on ? 'on' : 'off';
+  };
+  button.addEventListener('click', () => {
+    const on = button.getAttribute('aria-checked') !== 'true';
+    set(on);
+    onChange?.(on);
+  });
+  return { el: button, checked: () => button.getAttribute('aria-checked') === 'true', set };
+}
+
 function toggleButton(entry) {
   let on = entry.toggle;
   const text = element('span', { class: 'switch-text', text: on ? 'on' : 'off' });

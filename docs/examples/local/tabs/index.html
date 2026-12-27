@@ -18,9 +18,13 @@
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/tabs/index.html';
+
     const about = el('div', {},
       el('p', { class: 'muted', text: 'Tabs are the open items: a bar on top of the content column, one frame per item. A click on the active tab cycles its views (file → info, diff → edit → blame) — one gesture to see more, no view switcher.' }),
-      el('p', { class: 'muted', text: 'A dirty tab has a frame in the accent colour; closing it asks first. With no tab open, the column shows the action screen.' }));
+      el('p', { class: 'muted', text: 'A dirty tab has a frame in the accent colour; closing it asks first. With no tab open, the column shows the action screen.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const files = el('ul', { class: 'list' },
       el('li', { 'data-f': 'readme.md', text: 'readme.md' }),
@@ -37,7 +41,7 @@
       if (tabs.has(name)) { tabs.activate(name); return; }
       const kind = name.endsWith('.py') ? 'diff' : 'file';
       const state = { i: 0 };
-      const view = el('div', { class: 'view' }, el('pre', { style: 'margin:auto;padding:24px;font-family:var(--mono)', text: `${name} — ${kind}` }));
+      const view = el('div', { class: 'view' }, el('div', { class: 'doc' }, el('pre', { text: `${name} — ${kind}` })));
       tabs.add({ id: name, title: name, kindLabel: kind, element: view,
         isDirty: () => false,
         cycle: async () => { state.i = (state.i + 1) % KINDS[kind].length; return KINDS[kind][state.i]; } });

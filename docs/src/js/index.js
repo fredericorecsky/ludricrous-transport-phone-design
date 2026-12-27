@@ -1,5 +1,5 @@
-export { element, clear } from './dom.js';
-export { attachMenu, openMenuPage, openMenuAt, openAppPage, closeMenu, closePage } from './components/menu.js';
+export { element, clear, spacer } from './dom.js';
+export { attachMenu, openMenuPage, openMenuAt, openAppPage, closeMenu, closePage, createSwitch } from './components/menu.js';
 export { openModal, ask } from './components/modal.js';
 export { toast, setNotificationsOn } from './components/toast.js';
 export { createTabs } from './components/tabs.js';
@@ -8,3 +8,7 @@ export { folderBrowser } from './components/folderbrowser.js';
 export { createPivot } from './components/pivot.js';
 export { createLudicrama } from './components/ludicrama.js';
 export { buildShell } from './components/screen.js';
+export { createChat } from './components/chat.js';
+export { renderMarkdown } from './components/markdown.js';
+export { codeblock, attachCodeblockCopy, copyText } from './components/codeblock.js';
+export { createRadioGroup } from './components/radio.js';

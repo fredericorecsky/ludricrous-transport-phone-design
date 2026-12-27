@@ -37,6 +37,7 @@ flowchart TB
         TABS["TabBar — tabs.js<br/>.tabbar .tabs .tab"]
         VIEWS2["Views (.views .view)"]
         EMPTY2["ActionScreen (.empty .mode-pivot .actions)"]
+        CHAT["Chat — chat.js<br/>.chat .chat-messages .msg .bubble .chat-composer"]
     end
     subgraph pages["Pages over the right column"]
         MP["MenuPage — menu.js<br/>.menu-page"]
@@ -51,6 +52,8 @@ flowchart TB
     subgraph controls["Controls"]
         PIV["Pivot — pivot.js<br/>.pivot .mode-pivot"]
         SW["Switch (.switch .switch-track .switch-thumb + words)"]
+        RAD["RadioGroup — radio.js<br/>.radio-group .radio .radio-mark"]
+        CB["Codeblock — codeblock.js<br/>.codeblock > .copy + pre · markdown.js renders .md"]
         BTN["Button — text outside dialogs, outlined inside"]
         SEL["DropDown (select)"]
         FLD["Field (input / textarea .field)"]
@@ -58,6 +61,7 @@ flowchart TB
     shell --> main
     main --> pages
     main --> LU
+    main --> CHAT
     SIDE --> TREE
     SIDE --> FB
     shell --> overlays
@@ -82,6 +86,10 @@ flowchart TB
 | Switch | CSS + aria | `.switch[aria-checked]`, `.switch-track`, `.switch-thumb`, `.switch-text` |
 | Tree | `tree.js` | `.tree`, `.tree-item`, `.tree-children`, `.twisty`, `.name`, `.mark` (+ `.staged`, `.ignored`, `.deleted`) |
 | Folder browser | `folderbrowser.js` | `.crumbs`, `.crumb`, `.folders`, `.folder`, `.file`, `.picked` |
+| Chat | `chat.js` | `.chat`, `.chat-messages`, `.msg(.mine)`, `.chat-meta`, `.who`, `.when`, `.bubble`, `.text`, `.chat-composer` |
+| Markdown | `markdown.js` | `.md` (h1–h3, p, ul, strong, em, code, a, img, .codeblock) |
+| Codeblock | `codeblock.js` | `.codeblock`, `.codeblock > .copy`, `pre` |
+| Radio group | `radio.js` | `.radio-group`, `.radio`, `.radio-mark`, `.radio-text` |
 
 ## 4. Tokens and modes
 

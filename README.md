@@ -73,13 +73,13 @@ for the migration.
     ├── src/
     │   ├── css/  tokens.css (the LGP7 palette, dark + data-mode="light") · base · layout · components · lgp7
     │   ├── js/   dom.js + components/ (screen, menu, modal, toast, tabs, pivot, ludicrama, tree,
-    │   │         folderbrowser) + index.js
+    │   │         folderbrowser, chat, markdown, codeblock, radio) + index.js
     │   └── fonts/  Selawik (SIL OFL 1.1, licence beside the files)
     ├── vendor/   mermaid (MIT) + licences — used only by diagrams.html
     ├── examples/
     │   ├── index.html       gallery: applications + in-context component examples
     │   ├── harness.js       the self-test harness every example page runs on load
-    │   ├── ide/ music/ notebook/ chat/ files/   application mocks (6/6, 6/6, 6/6, 5/5, 6/6)
+    │   ├── ide/ music/ notebook/ chat/ files/   application mocks (6/6, 5/5, 6/6, 6/6, 6/6)
     │   └── local/           components in context, each with a prose note + live demo + self-tests:
     │       ├── menu/        title menu page, app page on top, toggles, right-click menu (7)
     │       ├── ludicrama/   the panorama, parodied: panning sections under a huge title (6)
@@ -88,6 +88,8 @@ for the migration.
     │       ├── meta/        the action screen: pivot, actions, info panel (5)
     │       ├── hints/       tooltips, hover descriptions, toasts (5)
     │       ├── tree/        the file tree: all / changed views, expandable folders, change marks (6)
+    │       ├── chat/        the WP7 messaging window: square carets, bubbles, markdown messages, composer (9)
+    │       ├── components/    the full vocabulary of small components, live — the reference list (8)
     │       └── folderbrowser/   breadcrumbs over a folder list, for pickers (5)
     └── tests/               component behaviour suite, run in a browser:
         ├── index.html       shell, pivot, menu page, app page, selection menu, toast, tabs,
@@ -100,9 +102,19 @@ Every example page is also a test: it runs its assertions on load, shows them in
 and sets the title to `PASS n/n` / `FAIL n/n`. The mocks are 100% static — clicks only change in-memory
 state.
 
+Example rules: every example is built **only** from the shipped components in `src/` — no page-local CSS
+or JS adaptations (no `<style>` blocks, no inline `style`). On the gallery, each entry links the demo
+and its **code** — the source file on github (the repo, never the rendered Pages site); each example page
+links its own source the same way. The reusable artifact is always the component in `dist/`, used either
+as an external asset pinned at a tag (bulma-style, see "Embedding notes") or vendored into the app
+(the editor's `vendor-lgp7.sh`).
+
 ## Run the demo and the tests
 
-Any static server works. To check from other machines on the network, bind all interfaces
+Any static server works. Never open the pages via `file://` — browsers block ES-module imports there
+and the page stays a black screen. During dev, hard-refresh (Ctrl+Shift+R): the server answers
+`304 Not Modified` and a module cached while mid-edit broken keeps the page blank until bypassed.
+To check from other machines on the network, bind all interfaces
 (not just localhost) — it is all static files, nothing is executed server-side:
 
 ```sh
@@ -117,14 +129,15 @@ Headless check (CI-style) — the page title carries the result:
 ```sh
 for p in docs/tests/ docs/examples/ide/ docs/examples/music/ docs/examples/notebook/ docs/examples/chat/ docs/examples/files/ \
          docs/examples/local/menu/ docs/examples/local/ludicrama/ docs/examples/local/help/ docs/examples/local/tabs/ \
-         docs/examples/local/meta/ docs/examples/local/hints/ docs/examples/local/tree/ docs/examples/local/folderbrowser/; do
+         docs/examples/local/meta/ docs/examples/local/hints/ docs/examples/local/tree/ docs/examples/local/folderbrowser/ \
+         docs/examples/local/chat/ docs/examples/local/components/; do
   chromium --headless --no-sandbox --virtual-time-budget=20000 --dump-dom \
     "http://127.0.0.1:8080/$p" | grep -o '<title>[^<]*</title>'
 done
 chromium --headless --no-sandbox --timeout=25000 --dump-dom \
   "http://127.0.0.1:8080/docs/tests/modal.html" | grep -o '<title>[^<]*</title>'
-# green: TESTS 10/10 PASS · MODAL TESTS 4/4 PASS · then PASS 6/6 · 6/6 · 6/6 · 5/5 · 6/6 · 7/7 · 6/6 ·
-#        4/4 · 5/5 · 5/5 · 5/5 · 6/6 · 5/5
+# green: TESTS 10/10 PASS · MODAL TESTS 4/4 PASS · then PASS 6/6 · 5/5 · 6/6 · 6/6 · 6/6 · 7/7 · 6/6 ·
+#        4/4 · 5/5 · 5/5 · 5/5 · 6/6 · 5/5 · 6/6 · 9/9 · 8/8
 # (modal.html uses --timeout, not --virtual-time-budget: headless chromium stalls timers after a
 #  modal dialog opens, so that page asserts synchronously instead of awaiting timers)
 ```
@@ -143,7 +156,7 @@ chromium --headless --no-sandbox --timeout=25000 --dump-dom \
 - [x] One look only: LGP7 (no skin switch).
 - [x] Static clickable mocks: applications (ide / music / notebook / chat / files) and in-context
       component examples (menu / ludicrama / help / tabs / meta / hints / tree / folderbrowser) under
-      `docs/examples/`, each running its own self-tests on load (72 assertions total, all green headless).
+      `docs/examples/`, each running its own self-tests on load (89 assertions total, all green headless).
 - [x] tests green (10/10 + 4/4 headless); docs diagrams match the implementation; DESIGN.md updated in the
       same change as any component change.
 

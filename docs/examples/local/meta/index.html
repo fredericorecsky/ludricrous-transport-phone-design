@@ -18,9 +18,13 @@
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/meta/index.html';
+
     const about = el('div', {},
       el('p', { class: 'muted', text: 'Meta — what a thing is, what git knows of it, what the plugins found — is presented on the action screen, beside the actions: a quiet pivot saying which view is on, the actions as a list of large thin lowercase lines, and an info panel whose accent headings carry the facts.' }),
-      el('p', { class: 'muted', text: 'State is visible without words: letters say what git sees, and the pivot says which files view is current.' }));
+      el('p', { class: 'muted', text: 'State is visible without words: letters say what git sees, and the pivot says which files view is current.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const tree = el('ul', { class: 'list' },
       el('li', { text: 'app.py' }), el('li', { text: 'DESIGN.md' }));

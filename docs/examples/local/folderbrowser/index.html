@@ -18,8 +18,12 @@
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
+    // this page's source on github (the repo, not the rendered demo)
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/folderbrowser/index.html';
+
     const about = el('div', {},
-      el('p', { class: 'muted', text: 'The folder browser is a picker: a breadcrumb trail over a list of folders (and files, when files: true). Stepping into a folder picks the folder; clicking a file picks the file. A late answer from a slower move is dropped, so the crumbs and the list always agree.' }));
+      el('p', { class: 'muted', text: 'The folder browser is a picker: a breadcrumb trail over a list of folders (and files, when files: true). Stepping into a folder picks the folder; clicking a file picks the file. A late answer from a slower move is dropped, so the crumbs and the list always agree.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const FS = {
       '': { entries: [
