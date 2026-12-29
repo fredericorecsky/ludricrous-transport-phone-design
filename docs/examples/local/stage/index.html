@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — stage</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="stage">
+  <script type="module">
+    import { element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/stage/index.html';
+
+    const dialog = el('dialog', { class: 'modal modal-small', open: '' },
+      el('h2', { class: 'label', text: 'sign in' }),
+      el('p', { class: 'muted', text: 'A stage is the whole window presenting one thing — no side panel, no frame. A standalone page uses <body class="stage"> and centers its dialog (layout.css).' }),
+      el('p', {}, el('input', { class: 'field', type: 'password', placeholder: 'password', id: 'pw' })),
+      el('p', {}, el('button', { type: 'button', class: 'primary', 'data-demo': 'go', text: 'enter' }),
+        el('span', { class: 'muted', text: '  (mock — closes the dialog)' })),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+    dialog.querySelector('[data-demo=go]').addEventListener('click', () => dialog.close());
+    document.body.append(dialog);
+
+    await runTests([
+      ['the body is a stage: flex, full height, no frame', () => {
+        const cs = getComputedStyle(document.body);
+        assert(document.body.classList.contains('stage'), 'body class');
+        assert(!document.body.classList.contains('frame'), 'must not be a frame page');
+        assert(cs.display === 'flex' && cs.alignItems === 'center' && parseFloat(cs.height) >= window.innerHeight - 1, 'not a full-screen flex: ' + cs.display + ' ' + cs.height);
+      }],
+      ['the dialog is centered in flow (position static), not fixed', () => {
+        assert(dialog.open, 'dialog not open');
+        assert(getComputedStyle(dialog).position === 'static', 'dialog not in flow');
+      }],
+      ['the button closes the dialog', () => {
+        click(dialog.querySelector('[data-demo=go]'));
+        assert(!dialog.open, 'dialog still open');
+      }],
+    ]);
+  </script>
+</body>
+</html>

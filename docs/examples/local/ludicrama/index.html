@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="../../../src/css/components.css">
   <link rel="stylesheet" href="../../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, createLudicrama, toast, element as el } from '../../../src/js/index.js';
+    import { buildFrame, createLudicrama, toast, element as el } from '../../../src/js/index.js';
     import { runTests, assert, click, sleep } from '../../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
@@ -28,13 +28,13 @@
 
     const nav = el('ul', { class: 'list' },
       el('li', { 'data-go': '0', text: 'today' }), el('li', { 'data-go': '1', text: 'people' }), el('li', { 'data-go': '2', text: 'photos' }));
-    const shell = buildShell(document.body, { sideSections: [
+    const frame = buildFrame(document.body, { sideSections: [
       { title: 'about', content: about },
       { title: 'sections', content: nav, grow: true },
     ] });
 
     const seen = [];
-    const ludicrama = createLudicrama(shell.main, {
+    const ludicrama = createLudicrama(frame.main, {
       title: 'life, maximized',
       onChange: (i) => { seen.push(i); toast('ludicrama', 'section ' + i); },
       sections: [
@@ -71,6 +71,12 @@
         assert(document.querySelector('.ludicrama-title').textContent === 'life, maximized', 'title');
         assert(ludicrama.sections.length === 3, 'sections');
         assert(ludicrama.index() === 0, 'initial index');
+      }],
+      ['no separator lines between sections; scrollbar transparent until hover', () => {
+        const s2 = ludicrama.sections[1];
+        assert(getComputedStyle(s2).borderLeftWidth === '0px', 'separator still drawn: ' + getComputedStyle(s2).borderLeftWidth);
+        const sc = getComputedStyle(s2).scrollbarColor;
+        assert(sc === 'rgba(0, 0, 0, 0) transparent' || sc === 'rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)', 'scrollbar not transparent by default: ' + sc);
       }],
       ['arrow keys move between sections and fire onChange', () => {
         ludicrama.track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));

@@ -7,11 +7,11 @@ body { background: var(--lgp-bg); color: var(--lgp-fg); font-weight: 300; }
 * { border-radius: 0 !important; }
 
 /* Type carries the hierarchy: section titles, tabs, dialog titles — large, thin, lowercase. */
-.label { font-size: 24px; font-weight: 200; text-transform: lowercase; letter-spacing: -0.5px; color: var(--lgp-fg); }
+.label { font-size: 24px; font-weight: 300; text-transform: lowercase; letter-spacing: -0.5px; color: var(--lgp-fg); }
 .label .muted { font-size: 13px; font-weight: 300; letter-spacing: 0; color: var(--muted); }
 .title { color: var(--lgp-fg); border: 0; background: transparent; padding: 0; }
 .tabbar { background: var(--lgp-bg); border: 0; }
-.tab { background: transparent; color: var(--lgp-dim); font-size: 18px; font-weight: 200; text-transform: lowercase; border: 0; }
+.tab { background: transparent; color: var(--lgp-dim); font-size: 18px; font-weight: 300; text-transform: lowercase; border: 0; }
 .tab.active { color: var(--lgp-fg); }
 .list li:hover { background: transparent; color: var(--accent); }
 
@@ -24,14 +24,14 @@ button:hover { background: transparent; color: var(--accent); filter: none; text
 button:focus-visible { color: var(--accent); text-decoration: underline; }
 .modal button,
 .modal button.primary { background: transparent; border: 2px solid var(--lgp-fg); color: var(--lgp-fg); padding: 4px 18px; font-weight: 400; }
-.modal button:hover { background: var(--accent); border-color: var(--accent); color: #fff; text-decoration: none; }
+.modal button:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); text-decoration: none; }
 .modal button.danger:hover { background: #e51400; border-color: #e51400; color: #fff; }
 
 /* Dialogs and the selection menu: flat surface, square. */
 .modal,
 .menu { background: var(--lgp-surface); color: var(--lgp-fg); border: 0; box-shadow: none; }
 .modal::backdrop { background: rgb(0 0 0 / 60%); }
-.modal-title { font-size: 32px; font-weight: 200; text-transform: lowercase; }
+.modal-title { font-size: 32px; font-weight: 300; text-transform: lowercase; }
 .modal-message { font-size: 15px; font-weight: 300; line-height: 1.5; margin-bottom: 12px; }
 .modal .field { font-family: var(--sans); font-size: 15px; font-weight: 300; padding: 6px 8px; }
 
@@ -47,55 +47,55 @@ select:hover { border-color: var(--accent); }
   option::checkmark { display: none; }
 }
 option { background: transparent; color: var(--lgp-fg); padding: 5px 12px; font-family: var(--sans); font-weight: 300; }
-option:hover, option:focus-visible { background: var(--accent); color: #fff; outline: 0; }
+option:hover, option:focus-visible { background: var(--accent); color: var(--on-accent); outline: 0; }
 option:checked { color: var(--accent); }
 .field, textarea { background: var(--lgp-field); color: var(--lgp-field-fg); border: 0; }
 
 /* A title's menu as a page (panorama-like): the name huge and thin, the items in the action list's type. */
 .menu-page { background: var(--lgp-bg); padding: 24px 40px; }
-.menu-page-title { font-size: 56px; font-weight: 200; letter-spacing: -1.5px; text-transform: lowercase; margin: 0 0 20px; color: var(--lgp-fg); }
+.menu-page-title { font-size: 56px; font-weight: 300; letter-spacing: -1.5px; text-transform: lowercase; margin: 0 0 20px; color: var(--lgp-fg); }
 .menu-page-subtitle { margin: -14px 0 22px; font-size: 15px; font-weight: 300; color: var(--muted); }
-.app-page { background: var(--lgp-bg); }
-.app-page-header { padding: 20px 40px 0; }
-.app-page-back { font-size: 26px; font-weight: 200; }
+.sheet { background: var(--lgp-bg); }
+.sheet-header { padding: 20px 40px 0; }
+.sheet-back { font-size: 26px; font-weight: 300; }
 .menu-page-items .menu-item {
-  font-size: 26px; font-weight: 200; letter-spacing: -0.3px; padding: 0; line-height: 1.35;
+  font-size: 26px; font-weight: 300; letter-spacing: -0.3px; padding: 0; line-height: 1.35;
   background: transparent; text-transform: lowercase;
 }
 .menu-page-items .menu-item:hover,
 .menu-page-items .menu-item:focus-visible { color: var(--accent); background: transparent; }
 .menu-page-items .menu-item .check { color: var(--accent); width: 1.1em; }
 .menu-page-items hr { border: 0; margin: 10px 0; }
-.menu-page-about { font-size: 20px; font-weight: 200; color: var(--muted); padding-top: 6px; }
+.menu-page-about { font-size: 20px; font-weight: 300; color: var(--muted); padding-top: 6px; }
 .page .label { font-size: 56px; letter-spacing: -1.5px; margin-bottom: 20px; }
 
-/* Action screen: a vertical list of lowercase entries; the pivot a pair of thin words. */
-.empty-main { align-items: flex-start; }
+/* Lobby: a vertical list of lowercase entries; the pivot a pair of thin words. */
+.lobby-main { align-items: flex-start; }
 .actions { flex-direction: column; align-items: flex-start; gap: 2px; }
-.actions button { font-size: 26px; font-weight: 200; letter-spacing: -0.3px; padding: 0; line-height: 1.35; }
+.actions button { font-size: 26px; font-weight: 300; letter-spacing: -0.3px; padding: 0; line-height: 1.35; }
 .actions button:hover { color: var(--accent); }
-.empty-main > .mode-pivot { font-size: 18px; font-weight: 200; gap: 18px; color: var(--lgp-dim); margin-bottom: 6px; }
-.mode-pivot .current { color: var(--lgp-fg); font-weight: 200; }
-.empty-main > p { font-size: 13px; }
+.lobby-main > .mode-pivot { font-size: 18px; font-weight: 300; gap: 18px; color: var(--lgp-dim); margin-bottom: 6px; }
+.mode-pivot .current { color: var(--lgp-fg); font-weight: 300; }
+.lobby-main > p { font-size: 13px; }
 .info-panel { border-left: 0; }
-.info-panel h3 { font-size: 18px; font-weight: 200; letter-spacing: 0; text-transform: lowercase; color: var(--accent); }
+.info-panel h3 { font-size: 18px; font-weight: 300; letter-spacing: 0; text-transform: lowercase; color: var(--accent); }
 
 /* Pivot row: thin words, the current one in the text colour. */
 .pivot { gap: 4px 22px; margin-bottom: 12px; }
-.pivot button, .pivot [role="button"] { font-size: 22px; font-weight: 200; color: var(--lgp-dim); text-transform: lowercase; }
-.pivot .current { color: var(--lgp-fg); font-weight: 200; }
-.pivot button:hover, .pivot [role="button"]:hover { color: var(--accent); }
+.pivot button, .pivot [role="button"], .pivot a { font-size: 22px; font-weight: 300; color: var(--lgp-dim); text-transform: lowercase; }
+.pivot .current { color: var(--lgp-fg); font-weight: 300; }
+.pivot button:hover, .pivot [role="button"]:hover, .pivot a:hover { color: var(--accent); }
 
 /* The ludicrama — the panorama, parodied: a huge thin lowercase title over a full-bleed strip of
    sections; the title is plain text in the page colour and never animates its size. */
 .ludicrama { background: var(--lgp-bg); }
-.ludicrama-title { font-size: 96px; font-weight: 200; letter-spacing: -2.5px; text-transform: lowercase; color: var(--lgp-fg); }
-.ludicrama-section-title { font-size: 28px; font-weight: 200; letter-spacing: -0.4px; text-transform: lowercase; color: var(--accent); }
+.ludicrama-title { font-size: 96px; font-weight: 300; letter-spacing: -2.5px; text-transform: lowercase; color: var(--lgp-fg); }
+.ludicrama-section-title { font-size: 28px; font-weight: 300; letter-spacing: -0.4px; text-transform: lowercase; color: var(--accent); }
 
 /* Documents (help pages): thin lowercase headings, accent h3, code with a left rule. */
 .doc { font-size: 15px; font-weight: 300; }
-.doc h1 { font-size: 48px; font-weight: 200; letter-spacing: -1.2px; text-transform: lowercase; }
-.doc h2 { font-size: 28px; font-weight: 200; letter-spacing: -0.4px; text-transform: lowercase; }
+.doc h1 { font-size: 48px; font-weight: 300; letter-spacing: -1.2px; text-transform: lowercase; }
+.doc h2 { font-size: 28px; font-weight: 300; letter-spacing: -0.4px; text-transform: lowercase; }
 .doc h3 { font-size: 19px; font-weight: 300; text-transform: lowercase; color: var(--accent); }
 .doc strong { font-weight: 600; }
 .doc pre { border: 0; border-left: 2px solid var(--lgp-dim); padding: 0 0 0 14px; }
@@ -117,4 +117,4 @@ option:checked { color: var(--accent); }
 .menu-page-items .menu-toggle { gap: 12px; align-items: center; flex-direction: row; }
 .menu-page-items .menu-toggle .switch-text { order: 0; font-size: 15px; width: 1.8em; }
 .menu-page-items .menu-toggle .switch-track { order: 1; }
-.menu-page-items .menu-toggle .menu-toggle-label { order: 2; font-size: 26px; font-weight: 200; }
+.menu-page-items .menu-toggle .menu-toggle-label { order: 2; font-size: 26px; font-weight: 300; }

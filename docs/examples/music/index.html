@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="../../src/css/components.css">
   <link rel="stylesheet" href="../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, attachMenu, createLudicrama, toast, element as el } from '../../src/js/index.js';
+    import { buildFrame, attachMenu, createLudicrama, toast, element as el } from '../../src/js/index.js';
     import { runTests, assert, click } from '../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
@@ -35,8 +35,8 @@
     for (const name of Object.keys(PLAYLISTS)) {
       nav.append(el('li', { 'data-pl': name, text: `${name} (${PLAYLISTS[name].tracks.length})` }));
     }
-    const shell = buildShell(document.body, { sideSections: [{ title: 'music', content: nav, grow: true }] });
-    attachMenu(shell.sideSections[0].title, () => [
+    const frame = buildFrame(document.body, { sideSections: [{ title: 'music', content: nav, grow: true }] });
+    attachMenu(frame.sideSections[0].title, () => [
       { label: 'now playing', description: 'The transport and the queue.', run: () => toast('music', 'now playing') },
       { label: 'settings', description: 'Streaming quality, etc.', run: () => toast('music', 'settings (mock)') },
       { label: 'source code', description: 'This page on github (the repo, not the rendered demo).', run: () => window.open(SRC, '_blank', 'noopener') },
@@ -54,8 +54,8 @@
     const nowDiv = el('div', {},
       art, trackTitle, trackArtist,
       el('div', { class: 'row' }, prevBtn, playBtn, nextBtn));
-    shell.main.replaceChildren();
-    const ludicrama = createLudicrama(shell.main, {
+    frame.main.replaceChildren();
+    const ludicrama = createLudicrama(frame.main, {
       title: 'road trip',
       sections: [
         { title: 'now playing', content: nowDiv },

@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="../../src/css/components.css">
   <link rel="stylesheet" href="../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, attachMenu, toast, createChat, element as el } from '../../src/js/index.js';
+    import { buildFrame, attachMenu, toast, createChat, element as el } from '../../src/js/index.js';
     import { runTests, assert, click } from '../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
@@ -42,8 +42,8 @@
         el('span', { text: '# ' + name }),
         el('span', { class: 'mark', text: c.unread ? String(c.unread) : '' })));
     }
-    const shell = buildShell(document.body, { sideSections: [{ title: 'lgp7 chat', content: chanList, grow: true }] });
-    attachMenu(shell.sideSections[0].title, () => [
+    const frame = buildFrame(document.body, { sideSections: [{ title: 'lgp7 chat', content: chanList, grow: true }] });
+    attachMenu(frame.sideSections[0].title, () => [
       { label: 'mark all read', description: 'Clear every badge.', run: () => { for (const c of Object.values(CHANNELS)) c.unread = 0; renderChans(); } },
       { label: 'settings', description: 'Notifications, theme (mock).', run: () => toast('chat', 'settings') },
       { label: 'source code', description: 'This page on github (the repo, not the rendered demo).', run: () => window.open(SRC, '_blank', 'noopener') },
@@ -62,7 +62,7 @@
       },
     });
     const messages = chat.list, input = chat.input, sendBtn = chat.sendButton;
-    shell.main.replaceChildren(el('div', { class: 'block' }, chTitle, chTopic), chat.el);
+    frame.main.replaceChildren(el('div', { class: 'block' }, chTitle, chTopic), chat.el);
 
     let current = 'general';
     function renderChans() {

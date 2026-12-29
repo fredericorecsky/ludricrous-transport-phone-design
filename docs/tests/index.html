@@ -26,7 +26,7 @@
   <p id="summary">running…</p>
   <ul id="out"></ul>
   <script type="module">
-    import { buildShell, attachMenu, openMenuAt, toast, setNotificationsOn, createTabs, createPivot, createTree, folderBrowser, element } from '../src/js/index.js';
+    import { buildFrame, attachMenu, openMenuAt, toast, setNotificationsOn, createTabs, createPivot, createTree, picker, element } from '../src/js/index.js';
 
     const results = [];
     const out = document.getElementById('out');
@@ -44,26 +44,26 @@
     function freshShell() {
       const host = element('div');
       document.body.append(host);
-      const shell = buildShell(host, { sideSections: [{ title: 'worktree', content: element('ul', { class: 'list' }, element('li', { text: 'a.md' })) }] });
-      return { host, shell };
+      const frame = buildFrame(host, { sideSections: [{ title: 'worktree', content: element('ul', { class: 'list' }, element('li', { text: 'a.md' })) }] });
+      return { host, frame };
     }
 
-    await test('shell: side + main + tab bar + views + action screen are built', () => {
-      const { host, shell } = freshShell();
+    await test('frame: side + main + tab bar + views + lobby are built', () => {
+      const { host, frame } = freshShell();
       assert(host.querySelector('.side'), 'no .side');
       assert(host.querySelector('.main .tabbar .tabs'), 'no tab bar');
-      assert(shell.views.querySelector('.empty .mode-pivot'), 'no action screen pivot');
-      assert(shell.views.querySelector('.empty .actions'), 'no actions');
-      assert(shell.views.querySelector('.empty .info-panel'), 'no info panel');
+      assert(frame.views.querySelector('.lobby .mode-pivot'), 'no lobby pivot');
+      assert(frame.views.querySelector('.lobby .actions'), 'no actions');
+      assert(frame.views.querySelector('.lobby .info-panel'), 'no info panel');
       host.remove();
     });
 
     await test('pivot: first option current; click switches current, aria-current and callback', () => {
-      const { host, shell } = freshShell();
+      const { host, frame } = freshShell();
       const seen = [];
-      const pivot = createPivot(shell.pivot, [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }], (v) => seen.push(v));
+      const pivot = createPivot(frame.pivot, [{ value: 'all', label: 'all files' }, { value: 'changed', label: 'changed only' }], (v) => seen.push(v));
       assert(pivot.value() === 'all', 'initial value');
-      const spans = shell.pivot.querySelectorAll('[data-view]');
+      const spans = frame.pivot.querySelectorAll('[data-view]');
       assert(spans[0].classList.contains('current') && spans[0].getAttribute('aria-current') === 'true', 'current marker');
       click(spans[1]);
       assert(pivot.value() === 'changed' && seen.join() === 'all,changed', 'onChange fired once per change: ' + seen);
@@ -74,13 +74,13 @@
     });
 
     await test('menu page: opens on title click; outside click keeps it open; Escape closes; back closes; hover describes; toggle flips in place', async () => {
-      const { host, shell } = freshShell();
+      const { host, frame } = freshShell();
       let toggled = null;
-      attachMenu(shell.sideSections[0].title, () => [
+      attachMenu(frame.sideSections[0].title, () => [
         { label: 'plugins', description: 'check the plugins', run: () => {} },
         { label: 'notifications', toggle: true, description: 'the top bar', run: (on) => { toggled = on; } },
       ]);
-      const title = shell.sideSections[0].title;
+      const title = frame.sideSections[0].title;
       click(title);
       const page = host.querySelector('.menu-page');
       assert(page, 'menu page did not open');
@@ -100,22 +100,22 @@
       assert(!host.querySelector('.menu-page'), 'Escape did not close the menu page');
       assert(title.getAttribute('aria-expanded') === 'false', 'aria-expanded reset');
       click(title);
-      click(host.querySelector('.menu-page .app-page-back'));
+      click(host.querySelector('.menu-page .sheet-back'));
       assert(!host.querySelector('.menu-page'), 'back button did not close');
       host.remove();
     });
 
-    await test('app page: opens on top of the menu; outside click closes the page but keeps the menu; second Escape closes the menu', () => {
-      const { host, shell } = freshShell();
-      attachMenu(shell.sideSections[0].title, () => [
+    await test('sheet: opens on top of the menu; outside click closes the page but keeps the menu; second Escape closes the menu', () => {
+      const { host, frame } = freshShell();
+      attachMenu(frame.sideSections[0].title, () => [
         { label: 'appearance', description: 'looks', page: () => element('div', { class: 'page', text: 'page content' }), run: () => {} },
       ]);
-      click(shell.sideSections[0].title);
+      click(frame.sideSections[0].title);
       click(host.querySelector('.menu-page .menu-item'));
-      assert(host.querySelector('.app-page'), 'app page did not open');
+      assert(host.querySelector('.sheet'), 'sheet did not open');
       assert(host.querySelector('.menu-page'), 'menu page should stay underneath');
       outsideClick();
-      assert(!host.querySelector('.app-page'), 'outside click did not close the app page');
+      assert(!host.querySelector('.sheet'), 'outside click did not close the sheet');
       assert(host.querySelector('.menu-page'), 'outside click closed the menu too');
       esc();
       assert(!host.querySelector('.menu-page'), 'Escape did not close the menu page');
@@ -152,16 +152,16 @@
       setNotificationsOn(true);
     });
 
-    await test('tabs: add/activate/close; the action screen shows when the last closes; active-tab click cycles the view label', async () => {
-      const { host, shell } = freshShell();
-      const tabs = createTabs(shell.tabs, shell.views, shell.empty);
-      assert(!shell.empty.hidden, 'action screen should show with no tabs');
+    await test('tabs: add/activate/close; the lobby shows when the last closes; active-tab click cycles the view label', async () => {
+      const { host, frame } = freshShell();
+      const tabs = createTabs(frame.tabs, frame.views, frame.lobby);
+      assert(!frame.lobby.hidden, 'lobby should show with no tabs');
       const kinds = ['file', 'preview', 'info'];
       let i = 0;
       const mk = (id, cycle) => tabs.add({ id, title: id, kindLabel: 'file', element: element('div', { class: 'view' }, element('div', { text: id })), cycle });
       mk('a.md', async () => kinds[(++i) % kinds.length]);
       mk('b.md');
-      assert(shell.empty.hidden, 'action screen should hide with tabs open');
+      assert(frame.lobby.hidden, 'lobby should hide with tabs open');
       assert(tabs.activeId() === 'b.md', 'last added is active');
       tabs.activate('a.md');
       assert(tabs.get('a.md').header.classList.contains('active'), 'active class');
@@ -172,7 +172,7 @@
       await tabs.close('b.md');
       assert(!tabs.has('b.md') && tabs.activeId() === 'a.md', 'close + reactivate');
       await tabs.close('a.md');
-      assert(!shell.empty.hidden, 'action screen did not come back');
+      assert(!frame.lobby.hidden, 'lobby did not come back');
       host.remove();
     });
 
@@ -238,14 +238,14 @@
       assert(opened.join() === '.gitignore', 'untracked file opens as a file');
       await tree.show('wt', [], []);
       await tree.setView('changed');
-      assert(box.textContent.includes('No changes.'), 'empty changed view');
+      assert(box.textContent.includes('No changes.'), 'lobby changed view');
       host.remove();
     });
 
-    await test('folder browser: crumbs from the worktree root, stepping in and up, picking a file', async () => {
+    await test('picker: crumbs from the worktree root, stepping in and up, picking a file', async () => {
       const { host } = freshShell();
       const picked = [];
-      const fb = folderBrowser(treeLoadFolder, 'wt', '', { files: true, onPick: (p, isFolder) => picked.push([p, isFolder]) });
+      const fb = picker(treeLoadFolder, 'wt', '', { files: true, onPick: (p, isFolder) => picked.push([p, isFolder]) });
       host.append(...fb.element);
       await fb.go('');
       const [crumbs, list] = fb.element;
@@ -262,7 +262,7 @@
       click(list.querySelector('.folder'));  // '..'
       await sleep(0);
       assert(fb.current() === '', '.. went up');
-      click(crumbs.querySelector('.crumb'));  // back to 'wt'
+      click(crumbs.querySelector('.picker-crumb'));  // back to 'wt'
       await sleep(0);
       assert(fb.current() === '', 'crumb click');
       host.remove();

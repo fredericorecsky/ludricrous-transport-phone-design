@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="../../src/css/components.css">
   <link rel="stylesheet" href="../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, attachMenu, openModal, ask, toast, createTree, folderBrowser, element as el } from '../../src/js/index.js';
+    import { buildFrame, attachMenu, openModal, ask, toast, createTree, picker, element as el } from '../../src/js/index.js';
     import { runTests, assert, click, sleep } from '../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
@@ -42,7 +42,7 @@
 
     // --- side: the folder tree (the tree component)
     const treeBox = el('div', { class: 'tree' });
-    const shell = buildShell(document.body, { sideSections: [{ title: 'explorer', content: treeBox, grow: true }] });
+    const frame = buildFrame(document.body, { sideSections: [{ title: 'explorer', content: treeBox, grow: true }] });
     let folders = [];
     const tree = createTree(treeBox, {
       loadFolder: load,
@@ -51,9 +51,9 @@
       onFoldersChanged: (f) => { folders = f; },
     });
 
-    // --- main: the folder browser (crumbs + list), a preview panel, an action bar
+    // --- main: the picker (crumbs + list), a preview panel, an action bar
     const preview = el('aside', { class: 'info-panel', hidden: '' });
-    const fb = folderBrowser(load, 'home', '', {
+    const fb = picker(load, 'home', '', {
       files: true,
       onPick: (p, isFolder) => { if (!isFolder) showPreview(p); },
       onMove: () => { preview.hidden = true; },
@@ -62,7 +62,7 @@
     const upBtn = el('button', { type: 'button', text: 'up' });
     const newFolderBtn = el('button', { type: 'button', text: 'new folder' });
     const delBtn = el('button', { type: 'button', text: 'delete' });
-    shell.main.replaceChildren(
+    frame.main.replaceChildren(
       el('div', { class: 'block grow' }, ...fb.element),
       preview,
       el('div', { class: 'block' }, el('div', { class: 'row' }, upBtn, newFolderBtn, delBtn)));
@@ -116,7 +116,7 @@
       }
     });
 
-    attachMenu(shell.sideSections[0].title, () => [
+    attachMenu(frame.sideSections[0].title, () => [
       { label: 'new folder', description: 'In the current folder.', run: () => newFolderBtn.click() },
       { label: 'refresh', description: 'Re-scan (mock).', run: async () => { await fb.go(fb.current()); await tree.show('home', folders, []); toast('explorer', 'refreshed'); } },
       { label: 'source code', description: 'This page on github (the repo, not the rendered demo).', run: () => window.open(SRC, '_blank', 'noopener') },
@@ -147,7 +147,7 @@
         assert(fb.current() === 'Documents', 'up failed: ' + fb.current());
       }],
       ['a crumb jumps back; picking a file shows the preview', async () => {
-        click(crumbs.querySelector('.crumb'));   // home
+        click(crumbs.querySelector('.picker-crumb'));   // home
         await sleep(0);
         assert(fb.current() === '', 'crumb did not jump');
         click([...list.querySelectorAll('.file')].find((f) => f.textContent === 'todo.md'));

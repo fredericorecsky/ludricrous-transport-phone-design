@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>finance app — a dummy composed from the from_companion_01 components</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="frame">
+  <script type="module">
+    import { buildFrame, attachMenu, attachLiveTiles, createViewLudicrama, attachCopyButtons, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, sleep } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/finance_app/index.html';
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'A dummy finance app composed only from the from_companion_01 components: a view ludicrama (side list + lazy views), flip livetiles on the pinned view, a menu with a copy button (data-copy), and a stage for sign-in (see local/stage/).' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+
+    const nav = el('ul', { class: 'list', id: 'views-nav' },
+      el('li', {}, el('a', { href: '#', 'data-view': 'pinned', class: 'current', text: 'pinned' })),
+      el('li', {}, el('a', { href: '#', 'data-view': 'log', text: 'expend log' })));
+
+    const frame = buildFrame(document.body, { sideSections: [
+      { title: 'menu', content: el('p', { class: 'muted', text: 'the app menu: token, help, sign out (mock).' }) },
+      { title: 'views', content: nav, grow: true },
+      { title: 'about', content: about },
+    ] });
+
+    // the menu: a settings page holding a copy button ([data-copy])
+    attachMenu(frame.sideSections[0].title, () => [
+      { label: 'settings', description: 'runtime info + the api token (with a copy button).', page: () => el('div', { class: 'page' },
+        el('h2', { class: 'label', text: 'settings' }),
+        el('p', {}, el('span', { class: 'muted', text: 'bearer token ' }),
+          el('input', { class: 'field', id: 'mcp-token', type: 'text', readonly: '', value: 'dummy-token-123' }),
+          el('button', { type: 'button', 'data-copy': '#mcp-token', text: 'copy' }))) },
+      { label: 'help', description: 'the docs.', run: () => toast('help', 'see local/pivot/ (mock)') },
+      '-',
+      { label: 'sign out', description: 'back to the stage (mock).', run: () => toast('auth', 'signed out (mock)') },
+    ], () => 'finance');
+
+    // pinned view: flip livetiles, server-rendered with the page
+    const mkTile = (cls, value, name) => el('div', { class: 'livetile wide ' + cls, id: 'livetile-' + name },
+      el('div', { class: 'livetile-inner' },
+        el('button', { type: 'button', class: 'livetile-face livetile-front livetile-main' }, el('span', { class: 'livetile-value', text: value })),
+        el('div', { class: 'livetile-face livetile-back' }, el('span', { class: 'livetile-name', text: '>> ' + name }), el('span', { class: 'livetile-date', text: '2026-12-28' }))),
+      el('button', { type: 'button', class: 'livetile-close', text: '×' }));
+    const pinnedBody = el('div', { class: 'sec-body', 'data-view': 'pinned', id: 'sec-pinned' },
+      el('div', { class: 'livetiles', id: 'livetiles' }, mkTile('c2', 'cash → 500', 'cash'), mkTile('c7', 'cash * 2 → 1000', 'cash2')));
+    const host = el('div', { id: 'panorama', 'data-active': 'pinned' }, pinnedBody);
+    frame.main.replaceChildren(host);
+
+    const pano = createViewLudicrama(host, {
+      title: 'finance',
+      views: [
+        { id: 'pinned', title: 'pinned', url: 'views/pinned.html' },
+        { id: 'log', title: 'expend log', url: 'views/log.html' },
+      ],
+      active: 'pinned',
+      nav,
+    });
+    attachLiveTiles(document, { intervalMs: 600, jitterMs: 150 });
+    attachCopyButtons(document);
+
+    await runTests([
+      ['opens on the pinned view with flip livetiles', () => {
+        assert(pano.index() === 0, 'not on pinned');
+        assert(document.querySelectorAll('#sec-pinned .livetile.wide').length === 2, 'livetiles missing');
+      }],
+      ['livetiles auto-turn (livetileupdate fires)', async () => {
+        let n = 0;
+        document.getElementById('livetiles').addEventListener('livetileupdate', () => n++);
+        await sleep(1400);
+        assert(n > 0, 'no turns');
+      }],
+      ['the side list pans the view ludicrama and lazy-loads the log', async () => {
+        click(nav.querySelector('a[data-view=log]'));
+        await sleep(300);
+        assert(document.querySelector('#sec-log') && !document.querySelector('#sec-log').classList.contains('sec-placeholder'), 'log not loaded');
+        assert(nav.querySelector('a[data-view=log]').classList.contains('current'), 'current not moved');
+      }],
+      ['the menu opens a settings page with a working data-copy button', async () => {
+        click(frame.sideSections[0].title);
+        const page = document.querySelector('.menu-page');
+        assert(page, 'menu did not open');
+        const items = page.querySelectorAll('.menu-item');
+        click(items[0]);
+        const appPage = document.querySelector('.sheet');
+        assert(appPage, 'settings page did not open');
+        const btn = appPage.querySelector('[data-copy]');
+        assert(btn && btn.getAttribute('data-copy') === '#mcp-token', 'copy button missing');
+        click(btn);  // clipboard may be unavailable headless — the click must not throw
+        await sleep(50);
+      }],
+    ]);
+  </script>
+</body>
+</html>

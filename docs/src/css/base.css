@@ -10,7 +10,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent); text-decoration: none; }
 :focus-visible { outline: var(--focus); outline-offset: 1px; }
-::selection { background: var(--accent); color: #fff; }
+::selection { background: var(--accent); color: var(--on-accent); }
 [hidden] { display: none !important; }
 
 /* Small utilities shared by every component. */

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — view ludicrama</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="frame">
+  <script type="module">
+    import { buildFrame, createViewLudicrama, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, sleep } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/view_ludicrama/index.html';
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'A view ludicrama turns the main column into a panorama of full views, driven by a side list. Each view lazy-loads its section from a url the first time it is panned to; when a view declares an href, the URL follows via pushState/popstate, and without JS the plain nav links do full-page navigation.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+
+    const nav = el('ul', { class: 'list', id: 'views-nav' },
+      el('li', {}, el('a', { href: '#', 'data-view': 'pinned', class: 'current', text: 'pinned' })),
+      el('li', {}, el('a', { href: '#', 'data-view': 'log', text: 'expend log' })),
+      el('li', {}, el('a', { href: '#', 'data-view': 'ledger', text: 'ledger db' })));
+    const frame = buildFrame(document.body, { sideSections: [
+      { title: 'about', content: about },
+      { title: 'views', content: nav, grow: true },
+    ] });
+
+    // the "server" renders the active view's section into the host; the rest are placeholders
+    const pinnedBody = el('div', { class: 'sec-body', 'data-view': 'pinned', id: 'sec-pinned' },
+      el('h3', { class: 'ludicrama-section-title', text: 'pinned' }),
+      el('p', { class: 'muted', text: 'the pinned view was rendered with the page — no fetch needed.' }));
+    const host = el('div', { id: 'panorama', 'data-active': 'pinned' }, pinnedBody);
+    frame.main.replaceChildren(host);
+
+    const seen = [];
+    const pano = createViewLudicrama(host, {
+      title: 'finance',
+      views: [
+        { id: 'pinned', title: 'pinned', url: 'views/pinned.html' },
+        { id: 'log', title: 'expend log', url: 'views/log.html' },
+        { id: 'ledger', title: 'ledger db', url: 'views/ledger.html' },
+      ],
+      active: 'pinned',
+      nav,
+      onChange: (v, i) => { seen.push(v.id); toast('view', v.id); },
+    });
+
+    await runTests([
+      ['starts on the server-rendered active view, marked current in the nav', () => {
+        assert(pano.index() === 0, 'not on first view');
+        assert(nav.querySelector('a[data-view=pinned]').classList.contains('current'), 'nav not marked');
+        assert(document.querySelector('#sec-pinned'), 'pinned section missing');
+        assert(!document.querySelector('#sec-log'), 'log section should still be a placeholder');
+      }],
+      ['panning to a view lazy-loads its section from the url once', async () => {
+        click(nav.querySelector('a[data-view=log]'));
+        await sleep(300);
+        const sec = document.querySelector('#sec-log');
+        assert(sec && !sec.classList.contains('sec-placeholder'), 'log not loaded');
+        assert(sec.textContent.includes('rent'), 'log content missing');
+        assert(nav.querySelector('a[data-view=log]').classList.contains('current'), 'nav current not moved');
+        assert(seen.includes('log'), 'onChange not called');
+      }],
+      ['going back reuses the loaded section (no refetch)', async () => {
+        click(nav.querySelector('a[data-view=pinned]'));
+        await sleep(50);
+        click(nav.querySelector('a[data-view=log]'));
+        await sleep(50);
+        assert(document.querySelectorAll('#sec-log').length === 1, 'duplicated section');
+      }],
+      ['pano.go by id pans too', () => {
+        pano.go('ledger');
+        assert(pano.index() === 2, 'go by id failed');
+      }],
+    ]);
+  </script>
+</body>
+</html>

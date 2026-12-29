@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="../../src/css/components.css">
   <link rel="stylesheet" href="../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, attachMenu, toast, element as el } from '../../src/js/index.js';
+    import { buildFrame, attachMenu, toast, element as el } from '../../src/js/index.js';
     import { runTests, assert, click, esc } from '../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
@@ -23,14 +23,14 @@
 
     // --- side: the notebook outline (one entry per cell)
     const outline = el('ul', { class: 'list' });
-    const shell = buildShell(document.body, { sideSections: [{ title: 'untitled.ipynb', content: outline, grow: true }] });
+    const frame = buildFrame(document.body, { sideSections: [{ title: 'untitled.ipynb', content: outline, grow: true }] });
 
     // --- main: cells
     const nbTitle = el('h2', { class: 'menu-page-title', text: 'untitled.ipynb' });
     const cellsEl = el('div', { class: 'block grow' });
     const addBtn = el('button', { type: 'button', text: 'add cell' });
     const runAllBtn = el('button', { type: 'button', text: 'run all' });
-    shell.main.replaceChildren(el('div', { class: 'block' }, nbTitle), cellsEl, el('div', { class: 'block' }, el('div', { class: 'row' }, addBtn, runAllBtn)));
+    frame.main.replaceChildren(el('div', { class: 'block' }, nbTitle), cellsEl, el('div', { class: 'block' }, el('div', { class: 'row' }, addBtn, runAllBtn)));
 
     let cells = [];
     let execCount = 0;
@@ -84,7 +84,7 @@
     addBtn.addEventListener('click', () => { const c = addCell('# new cell'); setActive(c); });
     runAllBtn.addEventListener('click', () => { cells.forEach(runCell); toast('kernel', 'all cells executed'); });
 
-    attachMenu(shell.sideSections[0].title, () => [
+    attachMenu(frame.sideSections[0].title, () => [
       { label: 'run all', description: 'Execute every cell top to bottom.', run: () => cells.forEach(runCell) },
       { label: 'clear outputs', description: 'Hide every output.', run: () => { cells.forEach((c) => { c.ran = false; c.n = null; c.inEl.textContent = 'In [ ]:'; c.out.hidden = true; c.node.classList.remove('ran'); }); renderOutline(); } },
       { label: 'restart kernel', description: 'Fresh state (mock).', run: () => { execCount = 0; toast('kernel', 'restarted'); } },
@@ -121,7 +121,7 @@
         assert(cells[1].node.classList.contains('current') && !cells[3].node.classList.contains('current'), 'active not moved');
       }],
       ['the title menu opens and Escape closes it', () => {
-        click(shell.sideSections[0].title);
+        click(frame.sideSections[0].title);
         assert(document.querySelector('.menu-page'), 'menu did not open');
         esc();
         assert(!document.querySelector('.menu-page'), 'Escape did not close');

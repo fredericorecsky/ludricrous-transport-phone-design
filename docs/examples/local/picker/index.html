@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>in context — folder browser</title>
+  <title>in context — picker</title>
   <link rel="stylesheet" href="../../../src/fonts.css">
   <link rel="stylesheet" href="../../../src/css/tokens.css">
   <link rel="stylesheet" href="../../../src/css/base.css">
@@ -11,18 +11,18 @@
   <link rel="stylesheet" href="../../../src/css/components.css">
   <link rel="stylesheet" href="../../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, folderBrowser, element as el } from '../../../src/js/index.js';
+    import { buildFrame, picker, element as el } from '../../../src/js/index.js';
     import { runTests, assert, click, sleep } from '../../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
     // this page's source on github (the repo, not the rendered demo)
-    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/folderbrowser/index.html';
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/picker/index.html';
 
     const about = el('div', {},
-      el('p', { class: 'muted', text: 'The folder browser is a picker: a breadcrumb trail over a list of folders (and files, when files: true). Stepping into a folder picks the folder; clicking a file picks the file. A late answer from a slower move is dropped, so the crumbs and the list always agree.' }),
+      el('p', { class: 'muted', text: 'The picker is a picker: a breadcrumb trail over a list of folders (and files, when files: true). Stepping into a folder picks the folder; clicking a file picks the file. A late answer from a slower move is dropped, so the crumbs and the list always agree.' }),
       el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const FS = {
@@ -36,12 +36,12 @@
     };
 
     const status = el('p', { class: 'muted', text: 'nothing picked yet' });
-    const fb = folderBrowser(async (wt, path) => FS[path], 'demo', '', {
+    const fb = picker(async (wt, path) => FS[path], 'demo', '', {
       files: true,
       onPick: (p, isFolder) => { status.textContent = isFolder ? `folder: ${p || 'demo'}` : `file: ${p}`; },
     });
     const [crumbs, list] = fb.element;
-    const shell = buildShell(document.body, { sideSections: [
+    const frame = buildFrame(document.body, { sideSections: [
       { title: 'about', content: about },
       { title: 'pick a file', content: el('div', {}, ...fb.element, status), grow: true },
     ] });
@@ -73,7 +73,7 @@
         click([...list.querySelectorAll('.folder')].find((f) => f.textContent === 'docs/'));
         await sleep(0);
         assert(fb.current() === 'docs', 'did not step in');
-        click(crumbs.querySelector('.crumb'));   // 'demo'
+        click(crumbs.querySelector('.picker-crumb'));   // 'demo'
         await sleep(0);
         assert(fb.current() === '', 'crumb did not jump');
         assert(list.querySelectorAll('.folder').length === 2, 'root should list entries again');

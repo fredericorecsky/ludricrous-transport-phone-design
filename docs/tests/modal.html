@@ -28,7 +28,7 @@
   <p id="summary">running…</p>
   <ul id="out"></ul>
   <script type="module">
-    import { buildShell, attachMenu, closeMenu, closePage, ask, openModal, createTabs, element } from '../src/js/index.js';
+    import { buildFrame, attachMenu, closeMenu, closePage, ask, openModal, createTabs, element } from '../src/js/index.js';
 
     const results = [];
     const out = document.getElementById('out');
@@ -74,9 +74,9 @@
     await test('modal: while a dialog is open, Escape does not reach the menu layer underneath', () => {
       const host = element('div');
       document.body.append(host);
-      const shell = buildShell(host, { sideSections: [{ title: 'worktree', content: '' }] });
-      attachMenu(shell.sideSections[0].title, () => [{ label: 'x', run: () => {} }]);
-      click(shell.sideSections[0].title);
+      const frame = buildFrame(host, { sideSections: [{ title: 'worktree', content: '' }] });
+      attachMenu(frame.sideSections[0].title, () => [{ label: 'x', run: () => {} }]);
+      click(frame.sideSections[0].title);
       assert(host.querySelector('.menu-page'), 'menu page did not open');
       openModal({ message: 'Sure?', buttons: [{ label: 'No', value: 'no' }] });
       const dialog = document.querySelector('dialog.modal');
@@ -94,8 +94,8 @@
     await test('tabs: closing a dirty tab asks first (dialog with save choices); "Don\'t save" closes without saving', () => {
       const host = element('div');
       document.body.append(host);
-      const shell = buildShell(host, { sideSections: [] });
-      const tabs = createTabs(shell.tabs, shell.views, shell.empty);
+      const frame = buildFrame(host, { sideSections: [] });
+      const tabs = createTabs(frame.tabs, frame.views, frame.lobby);
       let saved = false;
       tabs.add({ id: 'dirty.md', title: 'dirty.md', kindLabel: 'file', element: element('div', { class: 'view' }),
         isDirty: () => true, save: async () => { saved = true; return true; } });

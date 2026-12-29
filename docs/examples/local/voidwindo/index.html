@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — voidwindo</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="frame">
+  <script type="module">
+    import { buildFrame, attachVoidwindos, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, sleep } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/voidwindo/index.html';
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'A voidwindo is a small window floating over the page: draggable by its title bar, text buttons in the title, a close (×). The layer never blocks the page underneath. Positions persist per window id in localStorage; a closed window stays closed for the session (sessionStorage).' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+
+    const frame = buildFrame(document.body, { sideSections: [
+      { title: 'about', content: about, grow: true },
+    ] });
+
+    const win = el('div', { class: 'voidwindo', id: 'win-cash' },
+      el('div', { class: 'voidwindo-title' },
+        el('span', { class: 'voidwindo-name', text: '>> cash' }),
+        el('span', { class: 'voidwindo-btns' }, el('button', { type: 'button', text: 'refresh' })),
+        el('button', { type: 'button', class: 'voidwindo-close', title: 'close', text: '×' })),
+      el('div', { class: 'voidwindo-body', text: 'cash → 500' }));
+    win.querySelector('.voidwindo-btns button').addEventListener('click', () => toast('void', 'refreshed (mock)'));
+    const layer = el('div', { class: 'voidwindo-layer' }, win);
+
+    const openBtn = el('button', { type: 'button', 'data-demo': 'open', text: 'open the voidwindo' });
+    openBtn.addEventListener('click', () => { win.style.display = ''; });
+    frame.main.replaceChildren(el('div', { class: 'page' }, el('p', {}, openBtn)));
+    document.body.append(layer);
+
+    attachVoidwindos(document);
+
+    await runTests([
+      ['the window floats over the page (layer does not block it)', () => {
+        assert(getComputedStyle(layer).pointerEvents === 'none', 'layer blocks the page');
+        assert(getComputedStyle(win).pointerEvents === 'auto', 'window not clickable');
+        assert(win.classList.contains('positioned'), 'not positioned by js');
+      }],
+      ['close hides the window; the open button brings it back', () => {
+        click(win.querySelector('.voidwindo-close'));
+        assert(win.style.display === 'none', 'close did not hide');
+        click(openBtn);
+        assert(win.style.display === '', 'open did not show');
+      }],
+      ['the title bar drags the window', async () => {
+        const title = win.querySelector('.voidwindo-title');
+        const before = { x: parseFloat(win.style.left), y: parseFloat(win.style.top) };
+        title.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: before.x + 10, clientY: before.y + 5 }));
+        document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: before.x + 160, clientY: before.y + 90 }));
+        document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        await sleep(0);
+        const after = { x: parseFloat(win.style.left), y: parseFloat(win.style.top) };
+        assert(after.x === before.x + 150 && after.y === before.y + 85, 'did not drag: ' + JSON.stringify({ before, after }));
+      }],
+    ]);
+  </script>
+</body>
+</html>

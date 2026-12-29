@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — statusline</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="frame">
+  <script type="module">
+    import { buildFrame, attachStatusline, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/statusline/index.html';
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'The statusline is the one-unit bar pinned to the bottom of the page — the vim/tmux status line (WP7 had the system tray on top and the chunky app bar instead). One line of plain text in the UI font; when there is multiline detail, the ▸ triangle on the left expands a mono panel above the bar. Kinds color from tokens, so they follow light/dark mode: info = accent (something special), error = danger, plain = normal text.' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+
+    const frame = buildFrame(document.body, { sideSections: [
+      { title: 'about', content: about, grow: true },
+    ] });
+
+    const bar = attachStatusline();
+    frame.main.replaceChildren(el('div', { class: 'page' },
+      el('h2', { class: 'label', text: 'statusline' }),
+      el('p', {},
+        el('button', { type: 'button', 'data-demo': 'info', text: 'info (accent)' }),
+        ' ',
+        el('button', { type: 'button', 'data-demo': 'error', text: 'error (danger)' }),
+        ' ',
+        el('button', { type: 'button', 'data-demo': 'multi', text: 'multiline detail' }),
+        ' ',
+        el('button', { type: 'button', 'data-demo': 'clear', text: 'clear' })),
+      el('p', { class: 'muted', text: 'Watch the bar at the bottom of the window.' })));
+
+    frame.main.querySelector('[data-demo=info]').addEventListener('click', () => bar.set('saved — ledger entry 12', { kind: 'info' }));
+    frame.main.querySelector('[data-demo=error]').addEventListener('click', () => bar.set('sync failed', { kind: 'error', detail: 'FAIL upload 12\nFAIL upload 13\nnetwork unreachable' }));
+    frame.main.querySelector('[data-demo=multi]').addEventListener('click', () => bar.set('3 warnings', { kind: 'info', detail: 'line one\nline two\nline three' }));
+    frame.main.querySelector('[data-demo=clear]').addEventListener('click', () => bar.clear());
+    bar.set('statusline ready', { kind: 'info' });
+
+    await runTests([
+      ['the bar is pinned to the body, one unit high, UI font', () => {
+        assert(bar.el.parentElement === document.body && bar.el.classList.contains('statusline'), 'bar');
+        assert(getComputedStyle(bar.el).height === '24px', 'height: ' + getComputedStyle(bar.el).height);
+        assert(getComputedStyle(bar.el).fontFamily.includes('Selawik'), 'sans font');
+        bar.set('default kind check');   // no kind -> info
+        assert(bar.el.classList.contains('info'), 'default kind info');
+        assert(getComputedStyle(bar.el.querySelector('.statusline-text')).color === 'rgb(27, 161, 226)', 'accent in dark mode');
+      }],
+      ['kinds color from tokens; error is danger', () => {
+        bar.set('x', { kind: 'error' });
+        assert(getComputedStyle(bar.el.querySelector('.statusline-text')).color === 'rgb(229, 20, 0)', 'danger');
+        bar.set('x', { kind: 'plain' });
+        assert(getComputedStyle(bar.el.querySelector('.statusline-text')).color === 'rgb(255, 255, 255)', 'fg in dark mode');
+      }],
+      ['the triangle appears only for multiline detail and expands the mono panel', () => {
+        bar.set('one line');
+        assert(bar.toggle.style.display === 'none', 'no triangle for one line');
+        bar.set('3 warnings', { kind: 'info', detail: 'a\nb\nc' });
+        assert(bar.toggle.style.display !== 'none', 'triangle for multiline');
+        click(bar.toggle);
+        const panel = bar.el.querySelector('.statusline-panel');
+        assert(!panel.hidden && panel.textContent === 'a\nb\nc', 'panel');
+        assert(getComputedStyle(panel).fontFamily.toLowerCase().includes('mono'), 'panel mono font');
+        click(bar.toggle);
+        assert(panel.hidden, 'collapse');
+      }],
+      ['attachStatusline is idempotent', () => {
+        assert(attachStatusline() === bar && document.querySelectorAll('.statusline').length === 1, 'not idempotent');
+      }],
+    ]);
+  </script>
+</body>
+</html>

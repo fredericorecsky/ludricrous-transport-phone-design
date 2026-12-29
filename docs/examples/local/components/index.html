@@ -11,10 +11,15 @@
   <link rel="stylesheet" href="../../../src/css/components.css">
   <link rel="stylesheet" href="../../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, attachMenu, ask, toast, createPivot, createSwitch, createRadioGroup, createChat, renderMarkdown, codeblock, spacer, element as el } from '../../../src/js/index.js';
-    import { runTests, assert, click, esc } from '../../harness.js';
+    import { buildFrame, attachMenu, ask, toast, attachStatusline, createPivot, createSwitch, createRadioGroup, createCheckbox, createSlider, createProgress, createAutocomplete, createChat, renderMarkdown, codeblock, attachCopyButtons, spacer, element as el } from '../../../src/js/index.js';
+
+    // accent as computed rgb (mode-dependent since v0.4.0) + WCAG contrast helpers for on-accent text
+    const accentRGB = () => { const n = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
+    const lum = (rgb) => rgb.match(/[\d.]+/g).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((l, v, i) => l + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const contrast = (a, b) => { const l = [lum(a), lum(b)].sort((x, y) => y - x); return (l[0] + 0.05) / (l[1] + 0.05); };
+    import { runTests, assert, click, esc, sleep } from '../../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
 
@@ -42,6 +47,13 @@
     });
     const pivotBox = el('div', { class: 'pivot' });
     const pivot = createPivot(pivotBox, [{ value: 'one', label: 'one' }, { value: 'two', label: 'two' }], () => {});
+    let checkboxState = null;
+    const checkbox = createCheckbox({ label: 'sync on start', checked: true, onChange: (v) => { checkboxState = v; } });
+    let sliderValue = null;
+    const slider = createSlider({ min: 0, max: 10, value: 4, label: 'volume', onChange: (v) => { sliderValue = v; } });
+    const progress = createProgress({ value: 40 });
+    let acValue = null;
+    const autocomplete = createAutocomplete({ options: ['rent', 'groceries', 'transport', 'utilities'], placeholder: 'category…', onChange: (v) => { acValue = v; } });
     const chat = createChat({
       me: 'you',
       messages: [['ada', 'hey **you**'], { who: 'you', text: 'hi ![dot](https://example.com/d.png)', when: 'now' }],
@@ -51,10 +63,10 @@
     const dialogBtn = el('button', { type: 'button', text: 'open a dialog', 'data-demo': 'dialog' });
     dialogBtn.addEventListener('click', () => ask('Really?', [{ label: 'Cancel', value: 'cancel' }, { label: 'OK', value: 'ok', primary: true }]));
 
-    const shell = buildShell(document.body, { sideSections: [
+    const frame = buildFrame(document.body, { sideSections: [
       { title: 'about', content: about, grow: true },
     ] });
-    attachMenu(shell.sideSections[0].title, () => [
+    attachMenu(frame.sideSections[0].title, () => [
       { label: 'about this example', description: 'The whole component vocabulary on one page.', page: () => el('div', { class: 'page' },
         el('h2', { class: 'label', text: 'about' }),
         el('p', { class: 'muted', text: 'Every example is composed from these components — nothing else.' })) },
@@ -74,8 +86,13 @@
         ['select', el('select', {}, el('option', { text: 'drop-down one' }), el('option', { text: 'drop-down two' }))],
         ['.switch', sw.el],
         ['.radio-group', radio.el],
+        ['.checkbox', checkbox.el],
+        ['.slider', slider.el],
+        ['.progress', progress.el],
+        ['autocomplete (input + datalist)', autocomplete.el],
         ['.list', el('ul', { class: 'list' }, el('li', { text: 'first' }), el('li', { text: 'second' }), el('li', { text: 'third' }))],
-        ['.pivot', pivotBox]),
+        ['.pivot', pivotBox],
+        ['[data-copy] button', el('button', { type: 'button', 'data-copy': 'ludi copy me', text: 'copy' })]),
       section('content',
         ['.mark', el('div', { class: 'row' }, el('span', { text: 'DESIGN.md' }), el('span', { class: 'mark mark-M', text: 'M' }))],
         ['.codeblock', codeblock('git status\n# mock output')],
@@ -85,19 +102,20 @@
         ['.toast', toastBtn],
         ['dialog (ask)', dialogBtn],
         ['.menu-page', el('p', { class: 'muted', text: 'open the "about" title on the left' })])];
-    shell.main.replaceChildren(el('div', { class: 'block grow' },
+    frame.main.replaceChildren(el('div', { class: 'block grow' },
       ...sections.flatMap((s, i) => (i === 0 ? [s] : [spacer('lg'), s]))));
+    attachCopyButtons(frame.main);
 
     await runTests([
       ['every section title opens a menu', () => {
-        for (const s of shell.sideSections) {
+        for (const s of frame.sideSections) {
           click(s.title);
           assert(document.querySelector('.menu-page'), 'no menu on "' + s.title.textContent.trim() + '"');
           esc();
         }
       }],
       ['all vocabulary demos are present', () => {
-        for (const sel of ['.label', 'select', '.switch', '.radio-group', '.list', '.pivot', '.mark', '.codeblock', '.md', '.chat']) {
+        for (const sel of ['.label', 'select', '.switch', '.radio-group', '.checkbox', '.slider', '.progress', '.autocomplete', '.list', '.pivot', '.mark', '.codeblock', '.md', '.chat']) {
           assert(document.querySelector(sel), 'missing demo: ' + sel);
         }
       }],
@@ -113,6 +131,69 @@
         assert(radio.value() === 'changed' && radioValue === 'changed', 'radio: ' + radio.value());
         assert(radio.radios.get('all').checked === false, 'old still checked');
       }],
+      ['the checkbox toggles, reports, and shows the indeterminate dash', () => {
+        assert(checkbox.checked() === true && checkboxState === null, 'initial');
+        click(checkbox.input);
+        assert(checkbox.checked() === false && checkboxState === false, 'after click: ' + checkboxState);
+        checkbox.indeterminate(true);
+        assert(checkbox.input.indeterminate === true, 'indeterminate not set');
+        assert(getComputedStyle(checkbox.el.querySelector('.checkbox-mark'), '::after').backgroundColor === accentRGB(), 'dash not accent');
+        checkbox.set(true);
+        assert(checkbox.checked() === true && checkbox.input.indeterminate === false, 'set() clears indeterminate');
+      }],
+      ['the slider reports values and fills the track to the value', () => {
+        assert(slider.value() === 4, 'initial: ' + slider.value());
+        slider.input.value = '9';
+        slider.input.dispatchEvent(new Event('input', { bubbles: true }));
+        assert(sliderValue === 9 && slider.value() === 9, 'onChange: ' + sliderValue);
+        assert(slider.input.style.getPropertyValue('--fill') === '90%', 'fill: ' + slider.input.style.getPropertyValue('--fill'));
+        const cssText = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; } }).join('\n');
+        assert(/\.slider::-webkit-slider-thumb\{[^}]*background:var\(--accent\)/.test(cssText.replace(/\s+/g, '')), 'no accent square thumb rule');
+      }],
+      ['the progress bar sets a determinate value and goes indeterminate', () => {
+        assert(progress.value() === 40, 'initial: ' + progress.value());
+        assert(progress.el.querySelector('.progress-fill').style.width === '40%', 'fill width');
+        progress.set(75);
+        assert(progress.value() === 75 && progress.el.querySelector('.progress-fill').style.width === '75%', 'set(75)');
+        progress.set(null);
+        assert(progress.value() === null && progress.el.classList.contains('indeterminate'), 'indeterminate');
+      }],
+      ['the autocomplete wires input to datalist and reports', () => {
+        assert(autocomplete.input.getAttribute('list') === autocomplete.options.id, 'list attr');
+        assert(autocomplete.options.querySelectorAll('option').length === 4, 'options');
+        autocomplete.input.value = 'rent';
+        autocomplete.input.dispatchEvent(new Event('input', { bubbles: true }));
+        assert(acValue === 'rent', 'onChange: ' + acValue);
+      }],
+      ['a ludi:toast event fires a toast without importing anything (and the handle dismisses)', async () => {
+        window.dispatchEvent(new CustomEvent('ludi:toast', { detail: { title: 'event', text: 'from an event', ms: 5000 } }));
+        await sleep(20);
+        const bar = document.querySelector('.toast');
+        assert(bar && bar.classList.contains('shown'), 'toast not shown');
+        assert(bar.textContent.includes('event') && bar.textContent.includes('from an event'), 'toast text: ' + bar.textContent);
+        const h = toast('direct', '', 5000);
+        assert(h && typeof h.dismiss === 'function', 'no handle');
+        h.dismiss();
+        assert(!document.querySelector('.toast').classList.contains('shown'), 'dismiss did not hide');
+      }],
+      ['the statusline is a real component: one unit high, kinds color from tokens, triangle expands multiline', () => {
+        const bar = attachStatusline();
+        assert(bar.el.classList.contains('statusline') && bar.el.parentElement === document.body, 'bar pinned to body');
+        assert(getComputedStyle(bar.el).height === '24px', 'one unit (space-4): ' + getComputedStyle(bar.el).height);
+        assert(getComputedStyle(bar.el).fontFamily.includes('Selawik'), 'UI font on the bar');
+        bar.set('hello', { kind: 'error', detail: 'one\ntwo' });
+        assert(bar.el.classList.contains('error'), 'kind class');
+        assert(getComputedStyle(bar.el.querySelector('.statusline-text')).color === 'rgb(229, 20, 0)', 'danger in dark mode');
+        assert(bar.toggle.style.display !== 'none', 'triangle appears for multiline detail');
+        click(bar.toggle);
+        assert(!bar.el.querySelector('.statusline-panel').hidden, 'panel expanded');
+        assert(bar.el.querySelector('.statusline-panel').textContent === 'one\ntwo', 'detail text');
+        assert(getComputedStyle(bar.el.querySelector('.statusline-panel')).fontFamily.includes('mono') || getComputedStyle(bar.el.querySelector('.statusline-panel')).fontFamily.includes('Consolas'), 'panel mono');
+        bar.set('single line');
+        assert(bar.el.classList.contains('info') && getComputedStyle(bar.el.querySelector('.statusline-text')).color === accentRGB(), 'info = accent');
+        assert(bar.toggle.style.display === 'none', 'no triangle when single-line');
+        assert(attachStatusline() === bar, 'idempotent — same bar');
+      }],
       ['the pivot marks the current choice', () => {
         click(pivot.spans.get('two'));
         assert(pivot.value() === 'two' && pivot.spans.get('two').classList.contains('current'), 'pivot');
@@ -121,10 +202,21 @@
         const cb = document.querySelector('.codeblock');
         assert(cb.querySelector('button.copy') && cb.querySelector('pre').textContent.includes('git status'), 'codeblock');
       }],
+      ['the [data-copy] button copies and says so', async () => {
+        const btn = document.querySelector('[data-copy]');
+        let copied = null;
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
+        click(btn);
+        await sleep(50);
+        assert(copied === 'ludi copy me', 'clipboard got: ' + copied);
+        assert(btn.textContent === 'copied', 'label after click: ' + btn.textContent);
+        await sleep(1400);
+        assert(btn.textContent === 'copy', 'label did not return: ' + btn.textContent);
+      }],
       ['spacers separate the rows (16px, twice the sm step) and sections (40px lg), sized by the token steps', () => {
         const spacers = document.querySelectorAll('.spacer');
         assert(spacers.length >= 10, 'spacer count: ' + spacers.length);
-        const firstSection = shell.main.querySelector('section.block');
+        const firstSection = frame.main.querySelector('section.block');
         const gap = firstSection.children[2];   // h3, first row, then the spacer before the second row
         assert(gap.classList.contains('spacer') && !gap.classList.contains('sm') && getComputedStyle(gap).height === '16px',
           'row gap: ' + gap.className + ' ' + getComputedStyle(gap).height);
@@ -134,8 +226,8 @@
       ['the mini chat shows the square tail on my bubble and markdown in hers', () => {
         const mine = chat.list.querySelector('.msg.mine .bubble');
         const tail = getComputedStyle(mine, '::after');
-        assert(tail.content === '""' && tail.backgroundColor === 'rgb(27, 161, 226)' && tail.transform.includes('matrix'), 'square tail');
-        assert(getComputedStyle(mine).backgroundColor === 'rgb(27, 161, 226)', 'accent bubble');
+        assert(tail.content === '""' && tail.backgroundColor === accentRGB() && tail.transform.includes('matrix'), 'square tail');
+        assert(getComputedStyle(mine).backgroundColor === accentRGB(), 'accent bubble');
         assert(chat.list.querySelector('.msg:not(.mine) strong').textContent === 'you', 'markdown');
         assert(chat.list.querySelector('.msg.mine img'), 'image from link');
       }],

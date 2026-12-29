@@ -15,7 +15,7 @@ export function clear(node) {
   node.replaceChildren();
 }
 
-// A spacer: an empty block for vertical rhythm between components. spacer() / spacer('sm') / spacer('lg').
+// A spacer: an lobby block for vertical rhythm between components. spacer() / spacer('sm') / spacer('lg').
 export function spacer(size = '') {
   return element('div', { class: 'spacer' + (size ? ` ${size}` : '') });
 }

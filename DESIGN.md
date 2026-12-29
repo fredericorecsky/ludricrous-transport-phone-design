@@ -31,10 +31,10 @@ we borrow its ideas only: no code, fonts, images or icons.
 | Guide | Rule | LGP7 |
 |---|---|---|
 | p.11 five principles | clean/light/open/fast, content not chrome, world-class motion, soulful | the Principles above |
-| p.63 themes | dark or light background + one accent; default dark + blue; verify contrast in both | `data-mode` follows the OS; accent `#1ba1e2` (Metro blue), danger `#e51400` (Metro red); full 10-color palette noted in tokens.css |
+| p.63 themes | dark or light background + one accent; default dark + blue; verify contrast in both | `data-mode` follows the OS; accent `#1ba1e2` in dark mode, `#0d6e9e` in light (Metro blue), with `--on-accent` for text on accent fills (AA-passing in both modes); danger `#e51400` (Metro red); full 10-color palette noted in tokens.css |
 | p.41 fonts | Segoe WP is the system font; do not redistribute it | Selawik (SIL OFL, Segoe-metric compatible) ships in `docs/src/fonts/` with a system fallback |
 | p.195 capitalization | lowercase for page titles, list titles, list items, button commands | titles, tabs, actions and lists are all lowercase |
-| p.53–57 pages | frame + pages, Back button; big page title that does not scroll | menu/app pages stack over the content column, ← back button, fixed huge title |
+| p.53–57 pages | frame + pages, Back button; big page title that does not scroll | menu/sheets stack over the content column, ← back button, fixed huge title |
 | p.165–169 panorama | full-bleed background, huge plain-text title, no title animation | the menu page: 56px lowercase title over the page background |
 | p.175 pivot | horizontal text headers, similar-type items, never nested, not for task flow | `.pivot` row; view filters and help documents only |
 | p.31/37 app bar menu | dismissed by outside tap, back, or choosing an item; stays until an action | the selection menu closes on outside click/Escape/choice; toggles flip in place and stay open |
@@ -60,11 +60,11 @@ Deliberate adaptations — LGP7 is desktop and web, not a phone:
 |  section title      |----------------------------------------------  |
 |  list / tree        |                                                |
 |                     |   the active view (or, with none open,        |
-|                     |   the action screen)                           |
+|                     |   the lobby)                           |
 +---------------------+------------------------------------------------+
 ```
 
-- **Shell:** `.side` (left column) + `.main` (right column: `.tabbar` and `.views`).
+- **Frame:** `.side` (left column) + `.main` (right column: `.tabbar` and `.views`).
 - **Responsive:** below 800px the shell stacks to one column (`.side` on top, capped at 45vh) and
   pages go full-screen — the Metro phone layout.
 
@@ -79,26 +79,33 @@ the CSS and the documents use, so a note or a report can point at them.
 | main | `.main` | the right column: tab bar and views |
 | tab bar, tab | `.tabbar`, `.tabs`, `.tab` | open items; a click on the active tab cycles its views |
 | view | `.view` | what a tab shows: content, preview, info… |
-| action screen | `.empty` | the right column with no tab open: the pivot, the actions list, an info panel |
-| ludicrama | `.ludicrama` | a long horizontal canvas of sections that pans under a huge fixed title (the "panorama", parodied) — drag, flick, arrow keys or click a peeking section |
+| lobby | `.lobby` | the right column with no tab open: the pivot, the actions list, an info panel |
+| ludicrama | `.ludicrama` | a long horizontal canvas of sections that pans under a huge fixed title (the "panorama", parodied) — drag, flick, arrow keys or click a peeking section; no separator lines between sections, scrollbars appear only on hover |
+| view ludicrama | `.ludicrama` of `.sec-body` views | a panorama of whole views loaded into panels (`createViewLudicrama`): a nav row plus sliding `.sec-body` panels, pushState-aware, lazy-loading each view's partial on first pan |
+| stage | `body.stage` | a full-screen page: the body centers one thing (a dialog, a login) with no app chrome around it |
 | menu page | `.menu-page` | a section title's menu, as a page over the right column |
-| app page | `.app-page` | a page over the action screen, above the menu that opened it |
+| sheet | `.sheet` | a page over the lobby, above the menu that opened it |
 | dialog | `.modal` | a question that needs an answer before anything happens |
 | selection menu | `.menu` | the right-click menu, small, beside the pointer |
 | toast | `.toast` | the notification bar across the top |
+| statusline | `.statusline` | a one-unit bar pinned to the bottom: one plain-text line in the UI font, kinds colored from tokens (info = accent, error = danger — they follow light/dark mode), a ▸ triangle expands a multiline mono panel when there is detail (`attachStatusline`) |
 | pivot | `.pivot`, `.mode-pivot` | a row of text choices; the current one stands out |
 
-The stack, bottom first: **action screen ← menu page ← app page**. An app page opened from a menu keeps
+The stack, bottom first: **lobby ← menu page ← sheet**. An sheet opened from a menu keeps
 the menu underneath: its back button (←), a click outside, or Escape closes the page back to the menu.
 The menu page itself has a back button (←) and closes on Escape — a click outside it leaves it open.
 Dialogs, the selection menu and the toast sit above everything.
 
 Controls keep a small vocabulary too: a **button** is outlined inside dialogs and plain text outside
 them; a **switch** is a toggle that says its state in words ("on" / "off") beside a track; a **radio
-group** is a fieldset of native radios with square accent-filled marks; a **drop-down** is a `select`;
-a **field** is an input or textarea; a **list** is a menu's items or the action list; a **tree** is the
+group** is a fieldset of native radios with square accent-filled marks; a **check box** is a native
+checkbox with the same square mark (checked = accent fill, indeterminate = accent dash); a **drop-down**
+is a `select`; a **field** is an input or textarea; an **auto-complete** is a field backed by a datalist
+(the browser draws and filters the suggestion dropdown); a **slider** is a native range with a thin
+track, accent fill up to the value and a square accent thumb; a **progress bar** is a thin track with an
+accent fill, or a sliding segment when indeterminate; a **list** is a menu's items or the action list; a **tree** is the
 side panel's folder view — folders load as they open and changed files carry a letter mark (M / A / D /
-U, green when fully staged, a dot on folders that hold a change); a **folder browser** is a breadcrumb
+U, green when fully staged, a dot on folders that hold a change); a **picker** is a breadcrumb
 trail over a list, for pickers; a **codeblock** is a `pre` with a copy button (`div.codeblock >
 button.copy + pre`); **markdown** (`.md`, `renderMarkdown`) renders chat/AI text — headings, lists, bold,
 italic, code, links, images from links — safely, text only ever as text nodes; a **chat** is a messaging
@@ -107,7 +114,25 @@ messages right on the accent and the others' left on the surface, message text r
 default (override with `render`), plus a composer (field + send). Each bubble carries a square tail drawn
 in CSS (a 45°-rotated square in the bubble's colour — pointing down at the bottom-right of yours, up at
 the top-left of theirs). Chat is the one surface allowed to
-rest on the accent colour, exactly as the original WP7 messaging app did.
+rest on the accent colour, exactly as the original WP7 messaging app did. A **toast** is the
+notification bar across the top, one at a time. Fire it from JS with `toast(title, text, ms)` — which
+returns a handle with `dismiss()` — or from anywhere at all (inline script, htmx `hx-on`, a
+server-pushed event) without importing the kit:
+`dispatchEvent(new CustomEvent('ludi:toast', { detail: { title, text, ms } }))` (a plain string
+detail works too).
+
+Two more pieces live outside the shell vocabulary, as components you attach to your own markup. A
+**voidwindo** (`attachVoidwindos`, `.voidwindo`) is a floating panel over the page — draggable by
+its title, closable; the position is remembered in localStorage (`ludi.voidwindopos.<id>`) and a closed
+window stays closed for the session (sessionStorage, `ludi.voidwindohidden`). A **livetile** (`attachLiveTiles`,
+`.livetile`) is a Metro live livetile: a square (or `.wide` double) that turns on an interval (default 5s ± 2s
+jitter, re-randomized each turn) to show its other face — every turn, auto or commanded, fires a
+bubbling `livetileupdate` event on the livetile; flip it on demand with `flipLiveTile` / `flipLiveTiles`, or turn the
+auto-turn off per livetile with `data-flip="off"`; faces take their text colour from the livetile so the muted
+palette (`.livetile.c1`…`.c10`) always stays readable, front in the UI font and back in the mono font. Any
+element with a **`data-copy`** attribute gets a click handler (`attachCopyButtons`) that copies the
+value/text of the element the attribute selects (`data-copy="#token"`) — or the attribute's own value
+when it is not a selector — and says "copied" for a moment.
 
 ## The look: LGP7 (Metro)
 
@@ -152,7 +177,8 @@ Selawik is an open-source font (SIL OFL 1.1) metrically compatible with Segoe UI
 | `--muted` | `#a0a0a0` | `#6b6b6b` | secondary text, labels |
 | `--line` | `#333333` | `#dddddd` | hairlines |
 | `--surface` | `#1f1f1f` | `#f2f2f2` | dialogs, menus |
-| `--accent` | `#1ba1e2` | `#1ba1e2` | pointer, focus, cursor, panel headings |
+| `--accent` | `#1ba1e2` | `#0d6e9e` | pointer, focus, cursor, panel headings, filled surfaces |
+| `--on-accent` | `#04222e` | `#fff` | text on accent fills (chat bubble, primary button, selection) — contrast >= 4.5 in both modes |
 | `--danger` | `#e51400` | `#e51400` | destructive buttons, errors |
 | `--added` / `--removed` / `--changed` | `#12361f` / `#4a1414` / `#3a3210` | `#d9f2de` / `#f9dcdc` / `#f7efcd` | diff and status tints |
 

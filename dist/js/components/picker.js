@@ -1,18 +1,18 @@
-// A folder browser: crumbs and a list. Folders step in; with files, a click on a file picks it (onPick(path)),
+// A picker: crumbs and a list. Folders step in; with files, a click on a file picks it (onPick(path)),
 // and stepping into a folder picks the folder (onPick(folder, true)). The listing comes from
 // loadFolder(worktree, path) -> { entries: [{ name, path, dir }] }.
 
 import { clear, element } from '../dom.js';
 
-export function folderBrowser(loadFolder, worktree, startFolder, { files = false, onPick = () => {}, onMove = () => {} } = {}) {
-  const crumbs = element('nav', { class: 'crumbs', 'aria-label': 'Folder' });
+export function picker(loadFolder, worktree, startFolder, { files = false, onPick = () => {}, onMove = () => {} } = {}) {
+  const crumbs = element('nav', { class: 'picker-crumbs', 'aria-label': 'Folder' });
   const list = element('ul', { class: 'folders' });
   let current = startFolder;
   // Each move numbers its listing; a slower, older one that answers late is dropped, so crumbs and list agree.
   let moves = 0;
 
   function crumb(label, path) {
-    const button = element('button', { type: 'button', class: 'crumb', text: label });
+    const button = element('button', { type: 'button', class: 'picker-crumb', text: label });
     button.addEventListener('click', () => go(path));
     return button;
   }

@@ -1,13 +1,13 @@
-// The shell: a side panel and a main column. The main column holds a tab bar over the views; with no tab open
-// the views show the action screen (a pivot, the actions list, an info panel).
+// The frame: a side panel and a main column. The main column holds a tab bar over the views; with no tab open
+// the views show the lobby (a pivot, the actions list, an info panel).
 //
-//   const shell = buildShell(document.body, { sideSections: [{ title: 'worktree', content }] });
-//   attachMenu(shell.sideSections[0].title, items);
-//   const tabs = createTabs(shell.tabs, shell.views, shell.empty);
+//   const frame = buildFrame(document.body, { sideSections: [{ title: 'worktree', content }] });
+//   attachMenu(frame.sideSections[0].title, items);
+//   const tabs = createTabs(frame.tabs, frame.views, frame.lobby);
 
 import { element } from '../dom.js';
 
-export function buildShell(root, { sideSections = [] } = {}) {
+export function buildFrame(root, { sideSections = [] } = {}) {
   const side = element('aside', { class: 'side' });
   const sections = [];
   for (const s of sideSections) {
@@ -24,12 +24,12 @@ export function buildShell(root, { sideSections = [] } = {}) {
   const actions = element('div', { class: 'actions' });
   const hint = element('p', { class: 'muted', text: 'or pick an item on the left.' });
   const info = element('aside', { class: 'info-panel', hidden: '' });
-  const empty = element('div', { class: 'empty' },
-    element('div', { class: 'empty-main' }, pivot, actions, hint), info);
-  views.append(empty);
+  const lobby = element('div', { class: 'lobby' },
+    element('div', { class: 'lobby-main' }, pivot, actions, hint), info);
+  views.append(lobby);
   const main = element('main', { class: 'main' },
     element('div', { class: 'tabbar' }, tabs), views);
 
   root.append(side, main);
-  return { side, main, tabs, views, empty, pivot, actions, info, sideSections: sections };
+  return { side, main, tabs, views, lobby, pivot, actions, info, sideSections: sections };
 }

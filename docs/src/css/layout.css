@@ -1,5 +1,5 @@
-/* The shell: a side panel on the left, the main column on the right; stacked on a narrow screen. */
-body.shell {
+/* The frame: a side panel on the left, the main column on the right; stacked on a narrow screen. */
+body.frame {
   display: grid;
   grid-template-columns: minmax(240px, 320px) 1fr;
 }
@@ -12,7 +12,14 @@ body.shell {
 .main { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100vh; }
 
 @media (max-width: 800px) {
-  body.shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  body.frame { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .side { height: auto; max-height: 45vh; border-right: 0; border-bottom: 1px solid var(--line); }
   .main { height: auto; min-height: 55vh; }
 }
+
+/* A stage: the whole window presents one thing (a dialog, a sign-in) — no
+   frame. Use <body class="stage"> on a standalone page. */
+body.stage {
+  height: 100vh; display: flex; align-items: center; justify-content: center;
+}
+body.stage dialog.modal { position: static; margin: 0; }

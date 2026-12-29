@@ -1,7 +1,7 @@
 // Menus and pages.
 //
 // A section title's menu opens as a page over the content column (MenuPage, openMenuPage / attachMenu); an app
-// page (openAppPage) stacks on top of it; a right-click opens a small menu at the pointer (openMenuAt).
+// page (openSheet) stacks on top of it; a right-click opens a small menu at the pointer (openMenuAt).
 //
 // Behaviours: a MenuPage closes on its back button (←) or Escape — a click outside leaves it open. An AppPage
 // closes on back, outside click or Escape, revealing the menu underneath. A SelectionMenu closes on outside
@@ -76,7 +76,7 @@ function itemButton(entry) {
   button.addEventListener('click', (event) => {
     if (entry.page) {
       event.stopPropagation();  // opens a page on top; this click must not reach the document handler
-      openAppPage({ name: label, content: entry.page() });
+      openSheet({ name: label, content: entry.page() });
     } else closeMenu();
     run?.();
   });
@@ -106,7 +106,7 @@ export function openMenuPage({ host, title, name, entries, subtitle = '' }) {
     button.addEventListener('focus', describe);
     list.append(button);
   }
-  const back = element('button', { type: 'button', class: 'app-page-back', 'aria-label': 'Back', title: 'Back', text: '←' });
+  const back = element('button', { type: 'button', class: 'sheet-back', 'aria-label': 'Back', title: 'Back', text: '←' });
   back.addEventListener('click', (event) => {
     event.stopPropagation();
     closeMenu();
@@ -137,18 +137,18 @@ export function openMenuAt(x, y, entries) {
   return panel;
 }
 
-// An app page: over the content column, above the menu that opened it. Back button, outside click or Escape
+// An sheet: over the content column, above the menu that opened it. Back button, outside click or Escape
 // closes it back to the menu.
-export function openAppPage({ host, name, content }) {
+export function openSheet({ host, name, content }) {
   closePage();
-  const back = element('button', { type: 'button', class: 'app-page-back', 'aria-label': 'Back', title: 'Back', text: '←' });
+  const back = element('button', { type: 'button', class: 'sheet-back', 'aria-label': 'Back', title: 'Back', text: '←' });
   back.addEventListener('click', (event) => { event.stopPropagation(); closePage(); });
-  const panel = element('div', { class: 'app-page' },
-    element('header', { class: 'app-page-header' }, back, element('h2', { class: 'menu-page-title app-page-title', text: name })),
-    element('div', { class: 'app-page-content' }, content));
+  const panel = element('div', { class: 'sheet' },
+    element('header', { class: 'sheet-header' }, back, element('h2', { class: 'menu-page-title sheet-title', text: name })),
+    element('div', { class: 'sheet-content' }, content));
   hostFor(host).append(panel);
   pagePanel = panel;
-  panel.querySelector('.app-page-back')?.focus();
+  panel.querySelector('.sheet-back')?.focus();
   return panel;
 }
 

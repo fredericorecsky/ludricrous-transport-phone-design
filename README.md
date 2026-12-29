@@ -23,7 +23,7 @@ screen, dialogs, toasts, tabs, pivots — can be reused on other projects, deskt
 <link rel="stylesheet" href="docs/src/css/components.css">
 <link rel="stylesheet" href="docs/src/css/lgp7.css">      <!-- the one design, always on -->
 <script type="module">
-  import { buildShell, attachMenu, ask, toast, createTabs } from './docs/src/js/index.js';
+  import { buildFrame, attachMenu, ask, toast, createTabs } from './docs/src/js/index.js';
 </script>
 ```
 
@@ -50,14 +50,14 @@ build step on your side. **Pin the tag, never `main`** — via jsDelivr or raw.g
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/fredericorecsky/ludricrous-transport-phone-design@v0.2.1/dist/lgp7.css">
 <script type="module">
-  import { buildShell, attachMenu, ask, toast, createTabs } from
+  import { buildFrame, attachMenu, ask, toast, createTabs } from
     'https://cdn.jsdelivr.net/gh/fredericorecsky/ludricrous-transport-phone-design@v0.2.1/dist/js/index.js';
 </script>
 ```
 
 One contract to know when swapping the vendored components in over your
 own: a menu entry's `page` is a content **function**, called when the item is chosen —
-`{ label, page: () => el, run }` — and the app page it returns stacks on top of the menu page. A
+`{ label, page: () => el, run }` — and the sheet it returns stacks on top of the menu page. A
 boolean `page: true` flag is not read; move the opening logic into `run`. See CHANGELOG.md (v0.2.1)
 for the migration.
 
@@ -73,7 +73,7 @@ for the migration.
     ├── src/
     │   ├── css/  tokens.css (the LGP7 palette, dark + data-mode="light") · base · layout · components · lgp7
     │   ├── js/   dom.js + components/ (screen, menu, modal, toast, tabs, pivot, ludicrama, tree,
-    │   │         folderbrowser, chat, markdown, codeblock, radio) + index.js
+    │   │         picker, chat, markdown, codeblock, radio) + index.js
     │   └── fonts/  Selawik (SIL OFL 1.1, licence beside the files)
     ├── vendor/   mermaid (MIT) + licences — used only by diagrams.html
     ├── examples/
@@ -81,19 +81,19 @@ for the migration.
     │   ├── harness.js       the self-test harness every example page runs on load
     │   ├── ide/ music/ notebook/ chat/ files/   application mocks (6/6, 5/5, 6/6, 6/6, 6/6)
     │   └── local/           components in context, each with a prose note + live demo + self-tests:
-    │       ├── menu/        title menu page, app page on top, toggles, right-click menu (7)
+    │       ├── menu/        title menu page, sheet on top, toggles, right-click menu (7)
     │       ├── ludicrama/   the panorama, parodied: panning sections under a huge title (6)
-    │       ├── help/        documents as an app page with a pivot — the abstraction showcase (4)
-    │       ├── tabs/        open items, view cycling, closing, the action screen (5)
-    │       ├── meta/        the action screen: pivot, actions, info panel (5)
+    │       ├── help/        documents as an sheet with a pivot — the abstraction showcase (4)
+    │       ├── tabs/        open items, view cycling, closing, the lobby (5)
+    │       ├── meta/        the lobby: pivot, actions, info panel (5)
     │       ├── hints/       tooltips, hover descriptions, toasts (5)
     │       ├── tree/        the file tree: all / changed views, expandable folders, change marks (6)
     │       ├── chat/        the WP7 messaging window: square carets, bubbles, markdown messages, composer (9)
     │       ├── components/    the full vocabulary of small components, live — the reference list (8)
-    │       └── folderbrowser/   breadcrumbs over a folder list, for pickers (5)
+    │       └── picker/   breadcrumbs over a folder list, for pickers (5)
     └── tests/               component behaviour suite, run in a browser:
-        ├── index.html       shell, pivot, menu page, app page, selection menu, toast, tabs,
-        │                    tree, folder browser — 10 tests
+        ├── index.html       shell, pivot, menu page, sheet, selection menu, toast, tabs,
+        │                    tree, picker — 10 tests
         └── modal.html       dialog + dirty-tab-close — 4 tests (own page: headless browsers stall
                              timers after a modal dialog opens)
 ```
@@ -128,16 +128,18 @@ Headless check (CI-style) — the page title carries the result:
 
 ```sh
 for p in docs/tests/ docs/examples/ide/ docs/examples/music/ docs/examples/notebook/ docs/examples/chat/ docs/examples/files/ \
-         docs/examples/local/menu/ docs/examples/local/ludicrama/ docs/examples/local/help/ docs/examples/local/tabs/ \
-         docs/examples/local/meta/ docs/examples/local/hints/ docs/examples/local/tree/ docs/examples/local/folderbrowser/ \
-         docs/examples/local/chat/ docs/examples/local/components/; do
+         docs/examples/local/menu/ docs/examples/local/ludicrama/ docs/examples/local/pivot/ docs/examples/local/tabs/ \
+         docs/examples/local/meta/ docs/examples/local/hints/ docs/examples/local/tree/ docs/examples/local/picker/ \
+         docs/examples/local/chat/ docs/examples/local/components/ docs/examples/local/livetile/ \
+         docs/examples/local/voidwindo/ docs/examples/local/stage/ docs/examples/local/view_ludicrama/ \
+         docs/examples/local/finance_app/ docs/examples/local/statusline/; do
   chromium --headless --no-sandbox --virtual-time-budget=20000 --dump-dom \
     "http://127.0.0.1:8080/$p" | grep -o '<title>[^<]*</title>'
 done
 chromium --headless --no-sandbox --timeout=25000 --dump-dom \
   "http://127.0.0.1:8080/docs/tests/modal.html" | grep -o '<title>[^<]*</title>'
 # green: TESTS 10/10 PASS · MODAL TESTS 4/4 PASS · then PASS 6/6 · 5/5 · 6/6 · 6/6 · 6/6 · 7/7 · 6/6 ·
-#        4/4 · 5/5 · 5/5 · 5/5 · 6/6 · 5/5 · 6/6 · 9/9 · 8/8
+#        4/4 · 5/5 · 5/5 · 5/5 · 6/6 · 5/5 · 6/6 · 9/9 · 9/9 · 4/4 · 3/3 · 3/3 · 4/4 · 4/4 · 4/4
 # (modal.html uses --timeout, not --virtual-time-budget: headless chromium stalls timers after a
 #  modal dialog opens, so that page asserts synchronously instead of awaiting timers)
 ```
@@ -145,9 +147,9 @@ chromium --headless --no-sandbox --timeout=25000 --dump-dom \
 ## Definition of done (the goal)
 
 - [x] Every component in the vocabulary (DESIGN.md) exists as a JS component + CSS, usable standalone.
-- [x] Screens: shell (side + main), action screen, menu page, app page stack as documented
-      (action screen ← menu page ← app page; dialog, selection menu, toast as overlays).
-- [x] Behaviours: menu page closes on back button or Escape, not on outside click; app page closes on
+- [x] Screens: shell (side + main), lobby, menu page, sheet stack as documented
+      (lobby ← menu page ← sheet; dialog, selection menu, toast as overlays).
+- [x] Behaviours: menu page closes on back button or Escape, not on outside click; sheet closes on
       back, outside click or Escape; modal returns its choice; toast slides in and leaves by itself;
       clicking the active tab cycles its views; pivot switches the current item.
 - [x] Both modes (`data-mode`: dark default, light), keyboard-operable with a visible accent focus
@@ -155,7 +157,7 @@ chromium --headless --no-sandbox --timeout=25000 --dump-dom \
 - [x] Responsive: below 800px the shell stacks to one column and pages go full-screen.
 - [x] One look only: LGP7 (no skin switch).
 - [x] Static clickable mocks: applications (ide / music / notebook / chat / files) and in-context
-      component examples (menu / ludicrama / help / tabs / meta / hints / tree / folderbrowser) under
+      component examples (menu / ludicrama / help / tabs / meta / hints / tree / picker) under
       `docs/examples/`, each running its own self-tests on load (89 assertions total, all green headless).
 - [x] tests green (10/10 + 4/4 headless); docs diagrams match the implementation; DESIGN.md updated in the
       same change as any component change.

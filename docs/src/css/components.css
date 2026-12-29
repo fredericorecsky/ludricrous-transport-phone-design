@@ -1,6 +1,8 @@
 /* Components — structural rules reading only the tokens; lgp7.css gives them the look.
-   Vocabulary: button, switch, radio group, drop-down, field, list, pivot, tab bar, view, action screen,
-   menu page, app page, dialog, selection menu, toast, chat, codeblock, markdown (.md). See DESIGN.md. */
+   Vocabulary: button, switch, radio group, check box, drop-down, field, slider, progress bar,
+   auto-complete, list, pivot, tab bar, view, lobby,
+   menu page, sheet, dialog, selection menu, toast, statusline, chat, codeblock, markdown (.md),
+   voidwindo, livetile, [data-copy] copy button. See DESIGN.md. */
 
 /* Controls */
 button, select { font: inherit; color: inherit; }
@@ -10,7 +12,7 @@ button {
 }
 button:hover { border-color: var(--accent); }
 button.small { padding: 1px 8px; font-size: var(--text-xs); }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; padding: 6px 16px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); padding: 6px 16px; }
 button.primary:hover { filter: brightness(1.08); }
 button.danger { color: #fff; background: var(--danger); border-color: var(--danger); }
 button:disabled { opacity: 0.6; cursor: progress; }
@@ -71,10 +73,10 @@ select {
 .menu-toggle .menu-toggle-label { order: 2; }
 .menu-toggle .switch-track { order: 0; }
 
-/* App page: over the content column, above the menu that opened it */
-.app-page { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 11; display: flex; flex-direction: column; background: var(--bg); }
-.app-page-header { display: flex; align-items: center; gap: 14px; padding: 24px 32px 0; }
-.app-page-content { position: relative; flex: 1; min-height: 0; }
+/* Sheet: over the content column, above the menu that opened it */
+.sheet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 11; display: flex; flex-direction: column; background: var(--bg); }
+.sheet-header { display: flex; align-items: center; gap: 14px; padding: 24px 32px 0; }
+.sheet-content { position: relative; flex: 1; min-height: 0; }
 /* A page of controls */
 .page { flex-direction: column; padding: 24px 32px; overflow: auto; max-width: 48rem; display: flex; }
 
@@ -99,13 +101,13 @@ select {
 .views { position: relative; flex: 1; min-height: 0; }
 .view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; min-width: 0; overflow: auto; }
 
-/* Action screen: the content column with no tab open */
-.empty {
+/* Lobby: the content column with no tab open */
+.lobby {
   height: 100%; display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: center;
   gap: 32px; padding: 24px; overflow: auto;
 }
-.empty-main { flex: 4 1 18rem; max-width: 36rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.empty-main > p { margin: 0; font-size: var(--text-xs); }
+.lobby-main { flex: 4 1 18rem; max-width: 36rem; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.lobby-main > p { margin: 0; font-size: var(--text-xs); }
 .mode-pivot { display: flex; gap: 14px; font-size: var(--text-xs); color: var(--muted); margin: 0; }
 .mode-pivot [data-view] { cursor: pointer; }
 .mode-pivot [data-view]:hover { text-decoration: underline; }
@@ -124,6 +126,28 @@ select {
 .info-panel ul { padding: 0; list-style: none; }
 .info-panel li { display: flex; gap: 8px; padding: 2px 0; }
 .info-panel code { font-family: var(--mono); color: var(--muted); }
+
+/* Statusline (components/statusline.js): a one-unit bar pinned to the bottom — the vim/tmux
+   status line. One line of plain text in the UI font; kinds read tokens, so they follow
+   light/dark mode: .info = accent (something special), .error = danger, .plain = foreground.
+   The toggle triangle appears only when there is multiline detail; the panel above the bar is
+   mono, plain text (pre-wrap), scrollable. */
+.statusline {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+  height: var(--space-4); display: flex; align-items: center; gap: 8px;
+  padding: 0 var(--space-3); background: var(--panel); color: var(--fg);
+  border-top: 1px solid var(--line); font-family: var(--sans); font-size: var(--text-sm);
+}
+.statusline.info .statusline-text { color: var(--accent); }
+.statusline.error .statusline-text { color: var(--danger); }
+.statusline.plain .statusline-text { color: var(--fg); }
+.statusline-toggle { border: 0; background: none; color: inherit; font: inherit; padding: 0 4px; cursor: pointer; }
+.statusline-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statusline-panel {
+  position: absolute; bottom: 100%; left: 0; right: 0; max-height: 30vh; overflow: auto;
+  background: var(--panel); border-top: 1px solid var(--line); padding: 6px var(--space-3);
+  font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}
 
 /* Toast: the notification bar across the top, page colours inverted */
 .toast {
@@ -163,8 +187,24 @@ select {
   flex: 0 0 82%; min-width: 0; scroll-snap-align: center; overflow: auto;
   padding: var(--space-5); padding-top: 10rem; display: flex; flex-direction: column;
 }
-.ludicrama-section + .ludicrama-section { border-left: 1px solid var(--line); }
 .ludicrama-section-title { margin: 0 0 var(--space-3); }
+/* section scrollbars stay hidden until the section is hovered/focused: thin, themed */
+.ludicrama-section { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.ludicrama-section:hover, .ludicrama-section:focus-within { scrollbar-color: var(--line) transparent; }
+.ludicrama-section::-webkit-scrollbar { width: 6px; }
+.ludicrama-section::-webkit-scrollbar-track { background: transparent; }
+.ludicrama-section::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
+.ludicrama-section:hover::-webkit-scrollbar-thumb,
+.ludicrama-section:focus-within::-webkit-scrollbar-thumb { background: var(--line); }
+.ludicrama-section::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* Doc tabs: a .doc with .doc-tabs switches its <section>s by :target — pure CSS, no JS; pair with a
+   .pivot whose entries link #section-id (createPivot with { value, href }). Without the anchors the
+   first section shows. */
+.doc-tabs section { display: none; scroll-margin-top: var(--space-4); }
+.doc-tabs section:first-of-type { display: block; }
+.doc-tabs:has(section:target) section:not(:target) { display: none; }
+.doc-tabs section:target { display: block; }
 
 /* A document rendered in the page's own type (help pages) */
 .doc { max-width: 52rem; font-size: var(--text); line-height: 1.55; }
@@ -206,10 +246,10 @@ select {
 .mark.staged { color: var(--mark-a); }
 .mark-M { color: var(--mark-m); } .mark-A { color: var(--mark-a); } .mark-D { color: var(--mark-d); } .mark-U { color: var(--mark-u); }
 
-/* Folder browser (components/folderbrowser.js): crumbs and entries. */
-.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-family: var(--mono); font-size: var(--text-sm); }
-.crumb { border: 0; background: none; padding: 1px 4px; color: var(--accent); }
-.crumb:last-child { color: var(--fg); font-weight: 600; }
+/* Picker (components/picker.js): crumbs and entries. */
+.picker-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-family: var(--mono); font-size: var(--text-sm); }
+.picker-crumb { border: 0; background: none; padding: 1px 4px; color: var(--accent); }
+.picker-crumb:last-child { color: var(--fg); font-weight: 600; }
 .folders {
   list-style: none; margin: 8px 0; padding: 4px; height: 14rem; overflow: auto;
   border: 1px solid var(--line); font-family: var(--mono); font-size: var(--text-sm);
@@ -229,7 +269,7 @@ select {
 .chat .who { color: var(--accent); font-size: 13px; font-weight: 600; }
 .chat .when { color: var(--muted); font-size: 11px; margin-left: 8px; font-family: var(--mono); }
 .chat .bubble { position: relative; background: var(--lgp-surface); padding: 8px 12px; margin-top: 2px; }
-.chat .msg.mine .bubble { background: var(--accent); color: #fff; }
+.chat .msg.mine .bubble { background: var(--accent); color: var(--on-accent); }
 /* the tail: a small square rotated 45° (still square — radius is 0 everywhere), same colour as the
    bubble — pointing down at the bottom-right of yours, up at the top-left of theirs */
 .chat .msg.mine .bubble::after {
@@ -270,3 +310,137 @@ select {
 .radio input:checked + .radio-mark::after { content: ""; position: absolute; inset: 2px; background: var(--accent); }
 .radio input:focus-visible + .radio-mark { outline: var(--focus); outline-offset: 1px; }
 .radio:hover .radio-mark { border-color: var(--accent); }
+
+/* Check box (components/checkbox.js): same square mark as radio; checked = accent fill,
+   indeterminate = accent dash */
+.checkbox { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--text-sm); }
+.checkbox input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.checkbox-mark { width: 16px; height: 16px; flex: none; border: 2px solid var(--fg); position: relative; }
+.checkbox input:checked + .checkbox-mark::after { content: ""; position: absolute; inset: 2px; background: var(--accent); }
+.checkbox input:indeterminate + .checkbox-mark::after { content: ""; position: absolute; left: 2px; right: 2px; top: 5px; height: 2px; background: var(--accent); }
+.checkbox input:focus-visible + .checkbox-mark { outline: var(--focus); outline-offset: 1px; }
+.checkbox:hover .checkbox-mark { border-color: var(--accent); }
+
+/* Slider (components/slider.js): native range themed — thin track, accent fill to the value
+   (--fill, set by the component), square accent thumb */
+.slider { -webkit-appearance: none; appearance: none; width: 12rem; height: 4px; background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line) var(--fill, 0%)); outline-offset: 4px; cursor: pointer; }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--accent); border: 0; border-radius: 0; }
+.slider::-moz-range-thumb { width: 16px; height: 16px; background: var(--accent); border: 0; border-radius: 0; }
+.slider::-moz-range-track { height: 4px; background: var(--line); }
+.slider::-moz-range-progress { height: 4px; background: var(--accent); }
+.slider-row { display: flex; align-items: center; gap: 8px; }
+
+/* Progress bar (components/progress.js): thin track, accent fill; .indeterminate slides a segment */
+.progress { height: 4px; background: var(--line); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+.progress.indeterminate .progress-fill { width: 30%; animation: progress-slide 1.2s ease-in-out infinite; }
+@keyframes progress-slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .progress.indeterminate .progress-fill { animation: none; width: 30%; margin-left: 35%; } .progress-fill { transition: none; } }
+
+/* Auto-complete (components/autocomplete.js): a .field with a datalist; the browser draws the
+   suggestion dropdown, no CSS needed beyond the field itself */
+.autocomplete { display: inline-flex; }
+
+/* Voidwindo: a small window floating over the page (components/voidwindo.js).
+   Flat surface, square, one-line border; the title bar is the drag handle, the buttons
+   in it are text like every button outside a dialog. The layer never blocks the page
+   (pointer-events: none); windows re-enable it. Without JS a window is in flow and the
+   layer stacks windows top-down; with JS each window gets .positioned + inline left/top
+   and can be dragged. */
+.voidwindo-layer {
+  position: fixed; inset: 0; z-index: 20; pointer-events: none;
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-3); box-sizing: border-box; overflow: hidden;
+}
+.voidwindo {
+  pointer-events: auto; position: relative;
+  min-width: 16rem; max-width: 22rem;
+  background: var(--panel); color: var(--fg);
+  border: 1px solid var(--line); padding: 6px 10px;
+}
+.voidwindo.positioned { position: absolute; }
+.voidwindo-title {
+  display: flex; align-items: center; gap: var(--space-2);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.voidwindo-title:active { cursor: grabbing; }
+.voidwindo-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--mono); font-size: var(--text-xs); color: var(--muted);
+}
+.voidwindo-btns { margin-left: auto; display: flex; gap: var(--space-2); }
+.voidwindo-btns button { font-size: var(--text-sm); }
+.voidwindo-body { margin-top: 4px; font-size: var(--text-lg); font-weight: 600; }
+@media (pointer: coarse) {
+  .voidwindo-btns button, .voidwindo-close { min-height: 44px; min-width: 44px; }
+}
+
+/* Livetiles (components/livetile.js): Metro flip livetiles. The WHOLE plate turns — both faces carry
+   the livetile color (--livetile-bg), so the flip is the entire livetile, not just its text. Colors
+   are the MUTED variants of the 10-color Metro palette from tokens.css (desaturated +
+   darkened, not bright), class c1..c10; the app may declare one per livetile, otherwise pick
+   one randomly. --livetile-fg is white on every variant (WCAG AA >= 4.5). Square corners, no
+   border. Sizes: .livetile = small square, .livetile.wide = double rectangle. The front face font
+   is always the Segoe/Open stack; the back face (raw line + date) uses the mono stack.
+   The server renders both faces; livetile.js only turns the plate. */
+.livetiles {
+  display: flex; flex-wrap: wrap; gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+}
+.livetile {
+  position: relative; width: 7rem; height: 7rem; perspective: 40rem;
+  --livetile-bg: #44738a; --livetile-fg: #fff;  /* default: muted metro blue */
+}
+.livetile.wide { width: calc(14rem + var(--space-2)); }
+/* muted Metro palette (tokens.css wheel, desaturated+darkened); white text passes AA on all */
+.livetile.c1  { --livetile-bg: #44738a; }  /* blue    */
+.livetile.c2  { --livetile-bg: #577b57; }  /* green   */
+.livetile.c3  { --livetile-bg: #964d46; }  /* red     */
+.livetile.c4  { --livetile-bg: #8e6f3e; }  /* orange  */
+.livetile.c5  { --livetile-bg: #9f467a; }  /* magenta */
+.livetile.c6  { --livetile-bg: #7e469f; }  /* purple  */
+.livetile.c7  { --livetile-bg: #3a7676; }  /* teal    */
+.livetile.c8  { --livetile-bg: #6c7d48; }  /* lime    */
+.livetile.c9  { --livetile-bg: #7b6946; }  /* brown   */
+.livetile.c10 { --livetile-bg: #8b627b; }  /* pink    */
+/* the flip: .livetile-inner turns 180deg between the two faces (front/back) */
+.livetile-inner {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transition: transform .6s;
+}
+.livetile.flipped .livetile-inner { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .livetile-inner { transition: none; } }
+.livetile-face {
+  position: absolute; inset: 0;
+  background: var(--livetile-bg); color: var(--livetile-fg);  /* the plate color lives on the faces */
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end;
+  gap: 2px; padding: var(--space-2); overflow: hidden;
+}
+.livetile-front { font-family: "Segoe UI Open", "Segoe UI", "Open Sans", var(--sans); }
+.livetile-back { transform: rotateY(180deg); justify-content: flex-start; font-family: var(--mono); }
+
+/* the front face is a button: value big at the bottom-left */
+.livetile-main {
+  width: 100%; height: 100%;
+  color: var(--livetile-fg); text-align: left; text-transform: none; font-weight: 400;
+}
+.livetile-main:hover, .livetile-main:focus-visible { color: var(--livetile-fg); text-decoration: none; background: rgb(0 0 0 / 14%); }
+.livetile-value { font-size: var(--text-lg); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.livetile-name { font-size: var(--text-xs); opacity: .85; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.livetile-date { font-size: var(--text-xs); opacity: .7; }
+/* the close (×) control, top-right, revealed on hover/focus, above the flipping faces */
+.livetile-close {
+  position: absolute; top: 0; right: 0; z-index: 2; display: none;
+  color: var(--livetile-fg); font-size: var(--text-sm); padding: 2px 7px; line-height: 1.4;
+}
+.livetile:hover .livetile-close, .livetile:focus-within .livetile-close { display: block; }
+.livetile-close:hover, .livetile-close:focus-visible { color: var(--livetile-fg); background: rgb(0 0 0 / 30%); text-decoration: none; }
+@media (pointer: coarse) {
+  .livetile-close { display: block; min-width: 44px; min-height: 44px; }
+}
+/* an edit form replacing the livetile in place keeps its color */
+form.livetile { padding: var(--space-2); background: var(--livetile-bg); color: var(--livetile-fg); }
+form.livetile .field-row .field { background: rgb(0 0 0 / 25%); color: var(--livetile-fg); }
+form.livetile .field-row .field::placeholder { color: rgb(255 255 255 / 60%); }

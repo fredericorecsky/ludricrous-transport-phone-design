@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="../../../src/css/components.css">
   <link rel="stylesheet" href="../../../src/css/lgp7.css">
 </head>
-<body class="shell">
+<body class="frame">
   <script type="module">
-    import { buildShell, createTabs, toast, element as el } from '../../../src/js/index.js';
+    import { buildFrame, createTabs, toast, element as el } from '../../../src/js/index.js';
     import { runTests, assert, click } from '../../harness.js';
 
     if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
@@ -23,19 +23,19 @@
 
     const about = el('div', {},
       el('p', { class: 'muted', text: 'Tabs are the open items: a bar on top of the content column, one frame per item. A click on the active tab cycles its views (file → info, diff → edit → blame) — one gesture to see more, no view switcher.' }),
-      el('p', { class: 'muted', text: 'A dirty tab has a frame in the accent colour; closing it asks first. With no tab open, the column shows the action screen.' }),
+      el('p', { class: 'muted', text: 'A dirty tab has a frame in the accent colour; closing it asks first. With no tab open, the column shows the lobby.' }),
       el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
 
     const files = el('ul', { class: 'list' },
       el('li', { 'data-f': 'readme.md', text: 'readme.md' }),
       el('li', { 'data-f': 'app.py', text: 'app.py' }),
       el('li', { 'data-f': 'util.py', text: 'util.py' }));
-    const shell = buildShell(document.body, { sideSections: [
+    const frame = buildFrame(document.body, { sideSections: [
       { title: 'about', content: about },
       { title: 'files', content: files, grow: true },
     ] });
 
-    const tabs = createTabs(shell.tabs, shell.views, shell.empty);
+    const tabs = createTabs(frame.tabs, frame.views, frame.lobby);
     const KINDS = { file: ['file', 'info'], diff: ['diff', 'edit', 'blame'] };
     function openFile(name) {
       if (tabs.has(name)) { tabs.activate(name); return; }
@@ -53,13 +53,13 @@
     });
 
     await runTests([
-      ['the action screen shows with no tabs', () => {
-        assert(!shell.empty.hidden, 'empty should be visible');
+      ['the lobby shows with no tabs', () => {
+        assert(!frame.lobby.hidden, 'lobby should be visible');
       }],
       ['clicking a file opens and activates its tab', () => {
         click(files.querySelector('li[data-f="readme.md"]'));
         assert(tabs.has('readme.md') && tabs.activeId() === 'readme.md', 'tab not active');
-        assert(shell.empty.hidden, 'action screen should hide');
+        assert(frame.lobby.hidden, 'lobby should hide');
       }],
       ['clicking the active tab cycles its view label', async () => {
         const tab = tabs.get('readme.md');
@@ -81,11 +81,11 @@
         await new Promise((r) => setTimeout(r, 0));
         assert(tab.header.querySelector('.kind').textContent === 'blame', 'cycle 2');
       }],
-      ['closing a tab activates the previous one; closing the last shows the action screen', async () => {
+      ['closing a tab activates the previous one; closing the last shows the lobby', async () => {
         await tabs.close('app.py');
         assert(tabs.activeId() === 'readme.md', 'did not fall back');
         await tabs.close('readme.md');
-        assert(!shell.empty.hidden, 'action screen did not return');
+        assert(!frame.lobby.hidden, 'lobby did not return');
       }],
     ]);
   </script>

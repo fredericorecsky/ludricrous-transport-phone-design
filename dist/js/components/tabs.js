@@ -7,7 +7,7 @@
 import { ask } from './modal.js';
 import { element } from '../dom.js';
 
-export function createTabs(bar, views, empty, { onChange = () => {}, onClosedByUser = () => {} } = {}) {
+export function createTabs(bar, views, lobby, { onChange = () => {}, onClosedByUser = () => {} } = {}) {
   const tabs = new Map();
   let activeId = null;
 
@@ -49,7 +49,7 @@ export function createTabs(bar, views, empty, { onChange = () => {}, onClosedByU
       tab.element.hidden = !active;
       if (active) tab.onShow?.();
     }
-    empty.hidden = tabs.size > 0;
+    lobby.hidden = tabs.size > 0;
     onChange();
   }
 
@@ -73,7 +73,7 @@ export function createTabs(bar, views, empty, { onChange = () => {}, onClosedByU
       if (next) activate(next);
       else {
         activeId = null;
-        empty.hidden = false;
+        lobby.hidden = false;
         onChange();
       }
     } else onChange();

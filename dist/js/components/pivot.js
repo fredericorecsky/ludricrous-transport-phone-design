@@ -1,14 +1,18 @@
 // A pivot: a row of text choices (the files view, a documents row); the current one stands out. Keyboard: the
 // choices are buttons (Enter/Space). onChange(value) fires only when the choice actually changes.
+// An option may carry href (e.g. '#section-id') — then it renders as an anchor, so the choice also
+// navigates (that is what drives .doc-tabs switching in pure CSS).
 
 import { element } from '../dom.js';
 
-// options: [{ value, label }]
+// options: [{ value, label, href? }]
 export function createPivot(container, options, onChange) {
   const spans = new Map();
   let current = null;
   for (const opt of options) {
-    const span = element('span', { 'data-view': opt.value, role: 'button', tabindex: '0', text: opt.label });
+    const span = opt.href
+      ? element('a', { 'data-view': opt.value, role: 'tab', href: opt.href, text: opt.label })
+      : element('span', { 'data-view': opt.value, role: 'button', tabindex: '0', text: opt.label });
     const choose = () => { if (span.dataset.view !== current) select(span.dataset.view); };
     span.addEventListener('click', choose);
     span.addEventListener('keydown', (event) => {

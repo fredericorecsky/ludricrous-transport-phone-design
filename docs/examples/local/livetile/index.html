@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>in context — livetile</title>
+  <link rel="stylesheet" href="../../../src/fonts.css">
+  <link rel="stylesheet" href="../../../src/css/tokens.css">
+  <link rel="stylesheet" href="../../../src/css/base.css">
+  <link rel="stylesheet" href="../../../src/css/layout.css">
+  <link rel="stylesheet" href="../../../src/css/components.css">
+  <link rel="stylesheet" href="../../../src/css/lgp7.css">
+</head>
+<body class="frame">
+  <script type="module">
+    import { buildFrame, attachLiveTiles, flipLiveTile, flipLiveTiles, toast, element as el } from '../../../src/js/index.js';
+    import { runTests, assert, click, sleep } from '../../harness.js';
+
+    if (new URLSearchParams(location.search).get('mode')) document.documentElement.dataset.mode = new URLSearchParams(location.search).get('mode');
+
+    const SRC = 'https://github.com/fredericorecsky/ludricrous-transport-phone-design/blob/main/docs/examples/local/livetile/index.html';
+
+    const about = el('div', {},
+      el('p', { class: 'muted', text: 'A livetile is a flip plate with two faces: the server renders both, livetile.js only turns the plate. The whole plate turns — both faces carry the livetile color (--livetile-bg), chosen from the muted Metro palette (c1..c10, white text passes AA on every variant).' }),
+      el('p', { class: 'muted', text: 'Every livetile auto-turns every intervalMs ± jitterMs (re-randomized each turn) and fires a bubbling livetileupdate event on each turn — wire a refresh to it. A livetile marked data-flip="off" never auto-turns; the flipLiveTile / flipLiveTiles commands turn plates on demand (e.g. after the data updated).' }),
+      el('p', {}, el('a', { href: SRC, target: '_blank', rel: 'noopener', text: 'source code — this page on github' })));
+
+    const mkTile = (cls, value, name, off) => {
+      const t = el('div', { class: 'livetile wide ' + cls, id: 'livetile-' + name });
+      if (off) t.dataset.flip = 'off';
+      t.append(
+        el('div', { class: 'livetile-inner' },
+          el('button', { type: 'button', class: 'livetile-face livetile-front livetile-main' },
+            el('span', { class: 'livetile-value', text: value })),
+          el('div', { class: 'livetile-face livetile-back' },
+            el('span', { class: 'livetile-name', text: name }), el('span', { class: 'livetile-date', text: '2026-12-28' }))),
+        el('button', { type: 'button', class: 'livetile-close', text: '×' }));
+      t.querySelector('.livetile-close').addEventListener('click', () => { t.remove(); toast('livetile', name + ' closed (mock)'); });
+      return t;
+    };
+
+    const livetiles = el('div', { class: 'livetiles', id: 'livetiles' },
+      mkTile('c1', 'cash → 500', 'cash'),
+      mkTile('c5', 'cash * 2 → 1000', 'cash2'),
+      mkTile('c9', 'static', 'fixed', true));
+
+    const flipAllBtn = el('button', { type: 'button', 'data-demo': 'flipall', text: 'flip all now (command)' });
+    flipAllBtn.addEventListener('click', () => flipLiveTiles(document.getElementById('livetiles')));
+
+    const frame = buildFrame(document.body, { sideSections: [
+      { title: 'about', content: about, grow: true },
+    ] });
+    frame.main.replaceChildren(el('div', { class: 'page' },
+      el('h2', { class: 'label', text: 'pinned' }), livetiles, el('p', {}, flipAllBtn)));
+
+    let updates = 0;
+    document.getElementById('livetiles').addEventListener('livetileupdate', () => updates++);
+    attachLiveTiles(document, { intervalMs: 400, jitterMs: 100 });  // fast for the demo/tests
+
+    await runTests([
+      ['livetiles render with both faces and the palette color on the faces', () => {
+        const t = document.querySelectorAll('#livetiles .livetile');
+        assert(t.length === 3, 'livetile count');
+        for (const livetile of t) {
+          assert(livetile.querySelector('.livetile-inner'), 'no inner');
+          assert(getComputedStyle(livetile.querySelector('.livetile-face')).backgroundColor !== 'rgba(0, 0, 0, 0)', 'face has no color');
+          assert(getComputedStyle(livetile).backgroundColor === 'rgba(0, 0, 0, 0)', 'livetile itself must be transparent (plate color on faces)');
+        }
+        assert(getComputedStyle(document.querySelector('.livetile-front')).fontFamily.includes('Segoe UI'), 'front font');
+        assert(getComputedStyle(document.querySelector('.livetile-back')).fontFamily.includes('mono'), 'back font');
+      }],
+      ['auto-turn flips plates and fires livetileupdate', async () => {
+        const before = updates;
+        let sawFlip = false;
+        for (let i = 0; i < 24; i++) {          // sample while the plates turn (a plate may turn back)
+          await sleep(50);
+          if (document.querySelector('#livetiles .livetile.flipped')) sawFlip = true;
+        }
+        assert(updates > before, 'no livetileupdate events');
+        assert(sawFlip, 'no auto flip observed');
+      }],
+      ['data-flip="off" livetile never auto-turns but the command flips it', async () => {
+        const off = document.getElementById('livetile-fixed');
+        off.classList.remove('flipped');
+        await sleep(900);
+        assert(!off.classList.contains('flipped'), 'static livetile auto-turned');
+        flipLiveTile(off);
+        assert(off.classList.contains('flipped'), 'flipLiveTile did not flip the static livetile');
+        flipLiveTile(off);
+        assert(!off.classList.contains('flipped'), 'flipLiveTile did not toggle back');
+      }],
+      ['flipLiveTiles turns every plate (the update command)', () => {
+        flipLiveTiles(document.getElementById('livetiles'));
+        assert(document.querySelectorAll('#livetiles .livetile.flipped').length === 3, 'not all flipped');
+      }],
+    ]);
+  </script>
+</body>
+</html>
